@@ -1,0 +1,336 @@
+<title>DigiAMP Expansion Plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column of build-sheet sections; wide tables scroll inside their own frame. */
+:root{
+  --bg:#f5f6f3; --panel:#ffffff; --ink:#1d2421; --muted:#5d6a64; --line:#d9ded9;
+  --accent:#b4531a; --accent-soft:#f6e6da; --ok:#2f7a4b; --ok-soft:#e1f0e5; --warn:#9a6a00; --warn-soft:#f7edcf; --bad:#a3302a; --bad-soft:#f6dfdc;
+  --display:"Archivo", "Helvetica Neue", Arial, sans-serif;
+  --body:"IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141917; --panel:#1c2320; --ink:#e6ebe7; --muted:#9aa7a0; --line:#2f3934;
+  --accent:#e8874a; --accent-soft:#3a2617; --ok:#6cc48c; --ok-soft:#1d3226; --warn:#e2b54a; --warn-soft:#352c14; --bad:#ec7a72; --bad-soft:#3a1f1d; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141917; --panel:#1c2320; --ink:#e6ebe7; --muted:#9aa7a0; --line:#2f3934;
+  --accent:#e8874a; --accent-soft:#3a2617; --ok:#6cc48c; --ok-soft:#1d3226; --warn:#e2b54a; --warn-soft:#352c14; --bad:#ec7a72; --bad-soft:#3a1f1d; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 var(--body);padding-inline:16px;padding-block:28px 64px}
+.wrap{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:40px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.2}
+h1{font-size:clamp(28px,5vw,40px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:24px;font-weight:700;padding-bottom:8px;border-bottom:2px solid var(--ink)}
+h3{font-size:17px;font-weight:700}
+p{margin:0;max-width:68ch}
+a{color:var(--accent)}
+code,.mono{font-family:var(--mono);font-size:.9em}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+header{display:flex;flex-direction:column;gap:12px}
+.lede{font-size:17px;color:var(--muted)}
+section{display:flex;flex-direction:column;gap:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.card.pick{border-color:var(--accent);box-shadow:inset 0 3px 0 var(--accent)}
+.stat{display:flex;flex-wrap:wrap;gap:12px}
+.stat div{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 16px;min-width:140px;flex:1}
+.stat b{display:block;font:700 22px/1.2 var(--display);font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--muted)}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:500 12px/1.3 var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);background:var(--bg)}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.group td{background:var(--bg);font-weight:600;font-family:var(--display)}
+.pill{display:inline-block;font:500 11px/1 var(--mono);padding:4px 7px;border-radius:99px;white-space:nowrap;letter-spacing:.03em}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.pill.wait{background:var(--warn-soft);color:var(--warn)}
+.pill.no{background:var(--bad-soft);color:var(--bad)}
+.pill.acc{background:var(--accent-soft);color:var(--accent)}
+.note{background:var(--warn-soft);border-left:4px solid var(--warn);padding:12px 16px;border-radius:4px}
+.note.acc{background:var(--accent-soft);border-left-color:var(--accent)}
+ul,ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px;max-width:72ch}
+.verdict{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.flow{font-family:var(--mono);font-size:13px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px;overflow-x:auto;white-space:pre;line-height:1.5}
+footer{color:var(--muted);font-size:13px}
+@media (prefers-reduced-motion:no-preference){a{transition:color .15s}}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+
+<div class="wrap">
+
+<header>
+  <span class="eyebrow">DigiAMP player · phase 2 · 14 Oct 2026</span>
+  <h1>Sensors, voice and speakers for the DigiAMP player</h1>
+  <p class="lede">What's in your modulshop.hu cart, what to buy elsewhere, whether one ESP32 can run it all, and which speakers and printed cases to build.</p>
+  <div class="stat">
+    <div><b>57,340 Ft</b><span>modulshop cart (incl. your 2× N16R8)</span></div>
+    <div><b>~20 Oct</b><span>the shop's estimated ship date (some items backordered)</span></div>
+    <div><b>≈19,500 Ft</b><span>electronics per speaker, without the DigiAMP+</span></div>
+    <div><b>~6,500 Ft</b><span>extra at Hestore (mic + level shifter)</span></div>
+    <div><b>€50–130</b><span>speaker drivers, depending on option</span></div>
+  </div>
+</header>
+
+<section id="audio">
+  <h2>Audio board without the DigiAMP+</h2>
+  <p>Every speaker uses the same <b>standard kit: ESP32‑S3 N16R8 + PCM5102A DAC + one TPA3118D2 stereo amp</b>. All of it is sold at modulshop, so you can build as many as you like. The amp's two channels drive the woofer and the tweeter separately, and the crossover runs in software on the ESP.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Option</th><th class="num">Ft per speaker</th><th>Verdict</th></tr></thead>
+    <tbody>
+      <tr><td><b>PCM5102A + 1× TPA3118D2, crossover in the DSP</b></td><td class="num">5,700</td><td><span class="pill acc">pick</span> Cheapest. Crossover point, slopes and tweeter level are adjustable from HA. 112 dB DAC; the amp gives 2×30–45 W from 24 V.</td></tr>
+      <tr><td>PCM5102A + 2× TPA3118 mono boards</td><td class="num">4,800</td><td>Nothing gained: the stereo board already has two independent channels, and you get two modules to wire instead of one.</td></tr>
+      <tr><td>PCM5102A + amp + passive crossover (Dayton XO2W)</td><td class="num">5,700 + ~€20</td><td>Costs more, has fixed values, and wastes an amp channel in a mono box. Makes sense only for passive stereo pairs (speaker option B).</td></tr>
+      <tr><td>Keep the IQaudio DigiAMP+</td><td class="num">≈ €35+</td><td>Good, but a Pi HAT, so it's awkward to mount and the most expensive per unit. Keep your current one as the bench and test rig.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="flow">24 V DC ── fuse ──┬──────────────────────► TPA3118D2 VIN  (heatsink on the board)
+                  ├── XL4015 set to 5.0 V ─► ESP 5V · LD2410C · 74HCT125 · PCM5102A VIN
+                  └── 12 V buck ──────────► LED strips (as now)
+
+ESP GPIO4  BCLK  ──► PCM5102A BCK   (and INMP441 SCK)
+ESP GPIO5  LRCLK ──► PCM5102A LCK   (and INMP441 WS)
+ESP GPIO6  DATA  ──► PCM5102A DIN
+ESP GPIO9  MUTE  ──► PCM5102A XSMT  (high = play; replaces the DigiAMP mute)
+PCM5102A L out ──► TPA3118 L in ──► woofer  (ND105-4, 4 Ω)
+PCM5102A R out ──► TPA3118 R in ──► tweeter (ND20FA-6, 6 Ω)</div>
+  <div class="note">PCM5102A module setup, or you get silence:
+    <ul>
+      <li>Bridge the <b>SCK</b> pad to GND. The chip then makes its own clock from BCLK.</li>
+      <li>Set H1L (FLT), H2L (DEMP) and H4L (FMT) to <b>L</b>.</li>
+      <li>Leave H3L (XSMT) <b>open</b>, because GPIO9 drives XSMT.</li>
+      <li>Keep the I2S wires under ~10 cm, and run all grounds to one point at the 24 V input.</li>
+      <li><b>Before connecting anything, set the XL4015 to 5.0 V with your multimeter.</b></li>
+    </ul></div>
+  <div class="note acc">Firmware changes I'll make when the parts arrive:
+    <ul>
+      <li>Drop the TAS5756M register setup and the "amp state" sensor.</li>
+      <li>GPIO9 becomes the DAC mute.</li>
+      <li>"Amp limit" becomes a digital volume ceiling.</li>
+      <li>The DSP component gets a Linkwitz‑Riley 24 dB/oct crossover at ~3 kHz, with tweeter attenuation of about −5 dB (the ND20FA is ~5 dB more sensitive).</li>
+      <li>I'll start the ceiling around −6 dB, because the amp's fixed 26 dB gain clips before the DAC reaches full scale.</li>
+    </ul></div>
+</section>
+
+<section id="verdict">
+  <h2>Can one ESP32 handle all of this?</h2>
+  <p>Short answer: <b>sensors yes, voice with music cancellation no</b>. Do it on one of the ESP32‑S3 N16R8 boards already in your cart, not on the S3‑Zero.</p>
+  <div class="verdict">
+    <div class="card"><span class="pill ok">fine on the Zero</span><h3>Light, temp/humidity, 24 GHz radar, IR, encoder</h3><p>I2C sensors share the amp's bus (GP7/GP8, no address clashes). The radar uses the free UART pins TX/RX. They add little CPU, RAM or flash.</p></div>
+    <div class="card"><span class="pill wait">tight on the Zero</span><h3>Microphone + wake word, no echo cancel</h3><p>Possible, but with music playing the wake word will mostly be missed. Flash is already 66.5% of the 1.8 MB app slot.</p></div>
+    <div class="card pick"><span class="pill no">not on the Zero</span><h3>Echo cancellation while playing music</h3><p>Echo cancellation (ESP‑SR AEC) plus wake word plus Sendspin FLAC at 48 kHz needs more than 2 MB PSRAM and 4 MB flash. The N16R8 (16 MB flash, 8 MB PSRAM) is the right board for it.</p></div>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>Resource</th><th>S3‑Zero today</th><th>+ sensors</th><th>+ voice + AEC</th><th>N16R8</th></tr></thead>
+    <tbody>
+      <tr><td>App flash</td><td class="num">1.22 / 1.83 MB</td><td>+~50 KB, fine</td><td>esp‑sr + wake models likely overflow</td><td class="num">up to ~6 MB slot</td></tr>
+      <tr><td>Internal RAM</td><td class="num">32.8% used</td><td>fine</td><td>AEC frame buffers compete with Wi‑Fi + I2S DMA</td><td>same chip, but big buffers move to PSRAM</td></tr>
+      <tr><td>PSRAM</td><td class="num">2 MB</td><td>fine</td><td>audio buffers + AFE + model arena: too little</td><td class="num">8 MB</td></tr>
+      <tr><td>CPU (2× 240 MHz)</td><td>FLAC + resample + DSP</td><td>negligible</td><td>AEC ~1 core-quarter at 16 kHz, wake word ~10–15%: OK</td><td>same, OK</td></tr>
+      <tr><td>Free header pins</td><td colspan="2">GP1, 2, 3, 12, 13, TX, RX: just enough (see pin plan)</td><td>mic needs only 1 extra pin on a shared I2S bus</td><td>~30 free GPIO</td></tr>
+    </tbody>
+  </table></div>
+  <p class="mono" style="color:var(--muted);font-size:13px">Flash/RAM figures for today are from your last build. Voice figures are estimates; I'll measure them on the first N16R8 build.</p>
+</section>
+
+<section id="voice">
+  <h2>Voice mode with music cancellation</h2>
+  <p>To cancel the music from the mic, the canceller needs the exact signal going to the speaker as a reference. Your firmware already has that signal: it passes through the custom DSP component right before the amp. So the cancellation should happen <b>on the device</b>, and the cleaned mic audio then goes to the wake word.</p>
+  <div class="flow">Sendspin → resampler → DSP ──┬──► I2S out ──► amp ──► speaker )))
+                              │ (reference copy)                  │ room echo
+                              ▼                                   ▼
+                    ESP‑SR AEC (16 kHz) ◄────────────── INMP441 mic
+                              │ cleaned voice
+                 ┌────────────┴─────────────┐
+          micro_wake_word on device    or   stream to HA → openWakeWord
+                 └────────► HA Assist (STT → intent → TTS) ◄┘
+                              music ducks while you talk</div>
+  <div class="grid">
+    <div class="card pick"><span class="pill acc">recommended</span><h3>Software AEC on the N16R8</h3><p>Use the community <a href="https://github.com/n-IA-hane/esphome-audio-stack" target="_blank" rel="noopener">esphome-audio-stack</a> (<code>esp_aec</code>, mode <code>sr_low_cost</code>). It needs ESPHome ≥ 2026.9.0, which you have. It runs the bus at 48 kHz for playback and downsamples only the mic and reference to 16 kHz, so your 48 kHz music path stays as it is. The INMP441 shares BCLK/LRCLK with the amp and needs <b>one</b> data pin.</p></div>
+    <div class="card"><h3>Fallback: hardware AEC (XMOS)</h3><p>If software AEC isn't good enough at party volume, an XMOS XU316 voice board does the cancellation in hardware, the way the HA Voice PE does. Examples are the Seeed ReSpeaker Lite and the <a href="https://www.cnx-software.com/2025/05/16/satellite1-dev-kit-is-an-home-assistant-compatible-diy-voice-assistant-with-esp32-s3-module-xmos-xu316-audio-processor/" target="_blank" rel="noopener">FutureProofHomes Satellite1</a>, which also has sensors and a printable case.</p></div>
+    <div class="card"><h3>Cancelling on the server</h3><p>This isn't possible in Home Assistant today. HA only receives the mic audio, never the playback reference, so openWakeWord on the server can't remove the music itself. Server-side wake word still works fine <i>after</i> on-device AEC.</p></div>
+  </div>
+  <div class="note">Wake word choice: openWakeWord (server) gives more wake words but streams audio constantly. micro_wake_word (on device) uses less network and responds faster, and it is what the Voice PE uses. Both get the same cleaned audio, so you can switch later.</div>
+</section>
+
+<section id="pins">
+  <h2>Pin plan for the new parts</h2>
+  <p>Existing pins (amp I2S on 4/5/6, I2C on 7/8, mute 9, LEDs 10/11) stay as they are on both boards.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Part</th><th>Signal</th><th>S3‑Zero (now)</th><th>N16R8 (voice build)</th><th>Power</th></tr></thead>
+    <tbody>
+      <tr><td>BH1750 light</td><td>SDA / SCL, addr 0x23</td><td>GP7 / GP8 (shared)</td><td>GPIO7 / 8</td><td>3V3</td></tr>
+      <tr><td>AHT20 + BMP280</td><td>SDA / SCL, 0x38 + 0x77</td><td>GP7 / GP8 (shared)</td><td>GPIO7 / 8</td><td>3V3</td></tr>
+      <tr><td>LD2410C radar</td><td>radar TX → ESP RX, radar RX ← ESP TX, 256000 baud</td><td>RX (44) / TX (43)</td><td>GPIO18 / 17 (43/44 go to the USB‑UART chip there)</td><td><b>5V</b>, ~80 mA</td></tr>
+      <tr><td>INMP441 mic</td><td>SCK=BCLK, WS=LRCLK, SD, L/R→GND</td><td>BCLK/LRCLK shared on GP4/GP5, SD on GP1</td><td>GPIO4 / 5 shared, SD on GPIO1</td><td>3V3</td></tr>
+      <tr><td>IR receiver</td><td>OUT</td><td>GP2</td><td>GPIO2</td><td>3V3</td></tr>
+      <tr><td>KY‑040 encoder</td><td>CLK / DT / SW</td><td>GP12 / GP13 / GP3</td><td>GPIO12 / 13 / 14</td><td>3V3</td></tr>
+      <tr><td>TTP223 touch</td><td>OUT</td><td>no header pin left (bottom pad)</td><td>GPIO15, 16</td><td>3V3</td></tr>
+      <tr><td>74HCT125 (LED data buffer)</td><td>in 3.3 V → out 5 V</td><td colspan="2">between GPIO10/11 and the 330 Ω resistors; VCC from the 5 V rail, OE pins to GND</td><td>5V</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note acc">Placement rules: keep the AHT20 away from the amp heatsink (or it reads 3–8 °C high). Put the BH1750 behind a clear window, not behind the LED diffuser. The radar can see through ≤2 mm of plastic but not metal or metallic paint. Put the mic on top of the case, as far from the woofer as possible, with a rubber gasket.</div>
+</section>
+
+<section id="cart">
+  <h2>Your modulshop.hu cart</h2>
+  <p>Everything is in the cart now, and nothing is ordered. Items marked <span class="pill wait">backorder</span> show "Szállítás alatt" (on the way to the shop). For backordered items the shop only accepted a quantity of 1, even where I asked for more; the "wanted" column shows those.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Ft</th><th>Why</th><th>Stock</th></tr></thead>
+    <tbody>
+      <tr class="group"><td colspan="5">Already in your cart</td></tr>
+      <tr><td>ESP32‑S3 N16R8 Dual USB‑C</td><td class="num">2</td><td class="num">7,980</td><td>voice build + second room</td><td><span class="pill ok">in stock</span></td></tr>
+      <tr class="group"><td colspan="5">Sensors</td></tr>
+      <tr><td>HLK‑LD2410C 24 GHz presence radar</td><td class="num">1</td><td class="num">2,990</td><td>presence, even when sitting still</td><td><span class="pill ok">last 1</span></td></tr>
+      <tr><td>GY‑302 BH1750 light sensor</td><td class="num">1</td><td class="num">880</td><td>auto LED brightness, lux in HA</td><td><span class="pill ok">in stock</span></td></tr>
+      <tr><td>AHT20 + BMP280 temp / humidity / pressure</td><td class="num">1</td><td class="num">950</td><td>room climate</td><td><span class="pill ok">in stock</span></td></tr>
+      <tr class="group"><td colspan="5">Audio boards (replace the DigiAMP+)</td></tr>
+      <tr><td>PCM5102A I2S DAC</td><td class="num">2</td><td class="num">3,600</td><td>one per speaker</td><td><span class="pill ok">in stock</span></td></tr>
+      <tr><td>TPA3118D2 stereo amp 2×45 W, 12–24 V</td><td class="num">1 <span class="pill wait">wanted 2</span></td><td class="num">3,900</td><td>woofer + tweeter channels. Add the second one when it's back in stock.</td><td><span class="pill wait">backorder</span></td></tr>
+      <tr><td>Aluminium heatsink 70×22×6 mm</td><td class="num">1 <span class="pill wait">wanted 2</span></td><td class="num">580</td><td>the amp needs cooling at 4 Ω</td><td><span class="pill wait">backorder</span></td></tr>
+      <tr><td>XL4015 step‑down converter (24 V → 5 V)</td><td class="num">2</td><td class="num">2,000</td><td>powers the ESP and sensors; the DigiAMP did this before</td><td><span class="pill ok">in stock</span></td></tr>
+      <tr class="group"><td colspan="5">Components</td></tr>
+      <tr><td>Resistors 1/4 W, 600 pcs / 30 values</td><td class="num">1</td><td class="num">1,900</td><td>includes 330 Ω for the LED data lines</td><td><span class="pill ok">in stock</span></td></tr>
+      <tr><td>Ceramic capacitors 30 values × 10</td><td class="num">1</td><td class="num">1,100</td><td>100 nF decoupling etc.</td><td><span class="pill ok">in stock</span></td></tr>
+      <tr><td>Electrolytic kit 120 pcs, 1–470 µF</td><td class="num">1</td><td class="num">700</td><td>general</td><td><span class="pill ok">in stock</span></td></tr>
+      <tr><td>Electrolytic 1000 µF 50 V</td><td class="num">3</td><td class="num">330</td><td>across each LED strip's 12 V input</td><td><span class="pill ok">in stock</span></td></tr>
+      <tr><td>Diode kit (incl. 1N5819, 1N4007, 1N4148)</td><td class="num">1</td><td class="num">700</td><td>1N5819 = spare for the 5V diode</td><td><span class="pill ok">in stock</span></td></tr>
+      <tr><td>Transistor box, A set</td><td class="num">1</td><td class="num">1,100</td><td>general</td><td><span class="pill wait">backorder</span></td></tr>
+      <tr><td>IRLZ44N logic‑level MOSFET</td><td class="num">1 <span class="pill wait">wanted 2</span></td><td class="num">200</td><td>switch 12 V loads (fan, LED power)</td><td><span class="pill wait">backorder</span></td></tr>
+      <tr><td>LED assortment, 200 pcs</td><td class="num">1</td><td class="num">2,100</td><td>status LEDs</td><td><span class="pill ok">in stock</span></td></tr>
+      <tr class="group"><td colspan="5">Controls</td></tr>
+      <tr><td>Tactile switch kit, 25 pcs 12×12</td><td class="num">1</td><td class="num">700</td><td>buttons on the case</td><td><span class="pill wait">backorder</span></td></tr>
+      <tr><td>KY‑040 rotary encoder</td><td class="num">1 <span class="pill wait">wanted 2</span></td><td class="num">450</td><td>volume knob</td><td><span class="pill wait">backorder</span></td></tr>
+      <tr><td>IR receiver module (VS1838B)</td><td class="num">1</td><td class="num">200</td><td>any old TV remote controls the speaker</td><td><span class="pill ok">in stock</span></td></tr>
+      <tr><td>TTP223 capacitive touch</td><td class="num">1 <span class="pill wait">wanted 3</span></td><td class="num">100</td><td>hidden touch buttons behind plastic</td><td><span class="pill wait">backorder</span></td></tr>
+      <tr class="group"><td colspan="5">Prototyping</td></tr>
+      <tr><td>Dupont 20 cm M‑F, M‑M, F‑F (40 each)</td><td class="num">3</td><td class="num">1,500</td><td>F‑F is backordered</td><td><span class="pill ok">2 of 3</span></td></tr>
+      <tr><td>Breadboard 830 + 65‑pc jumper set</td><td class="num">2</td><td class="num">1,690</td><td>second bench setup</td><td><span class="pill ok">in stock</span></td></tr>
+      <tr><td>Female header 40‑pin ×5, male 40‑pin</td><td class="num">6 <span class="pill wait">wanted 10</span></td><td class="num">440</td><td>socket modules instead of soldering them</td><td><span class="pill wait">male backorder</span></td></tr>
+      <tr><td>Stripboard 5×9.5 cm</td><td class="num">1 <span class="pill wait">wanted 3</span></td><td class="num">220</td><td>final wiring off the breadboard</td><td><span class="pill wait">backorder</span></td></tr>
+      <tr class="group"><td colspan="5">Connectors and wire</td></tr>
+      <tr><td>KF301 screw terminals 2P ×10, 3P ×5</td><td class="num">15</td><td class="num">1,950</td><td>power and speaker wiring</td><td><span class="pill ok">in stock</span></td></tr>
+      <tr><td>JST‑XH sets 2P / 3P / 4P × 5 each</td><td class="num">15</td><td class="num">3,000</td><td>3P for LED strips, 4P for I2C sensors</td><td><span class="pill ok">in stock</span></td></tr>
+      <tr><td>24 AWG black 9.5 m, red 9.5 m, blue 3 m</td><td class="num">5</td><td class="num">1,710</td><td>signal wiring (red is backordered)</td><td><span class="pill ok">mostly</span></td></tr>
+      <tr><td>20 AWG silicone red ×2, black ×2</td><td class="num">4</td><td class="num">1,120</td><td>12–24 V power runs</td><td><span class="pill ok">in stock</span></td></tr>
+      <tr><td>DC jack pair 5.5×2.1</td><td class="num">1 <span class="pill wait">wanted 2</span></td><td class="num">260</td><td>panel power input</td><td><span class="pill wait">backorder</span></td></tr>
+      <tr class="group"><td colspan="5">Soldering</td></tr>
+      <tr><td>Heat‑shrink kit 328 pcs</td><td class="num">1</td><td class="num">800</td><td></td><td><span class="pill wait">backorder</span></td></tr>
+      <tr><td>Solder 0.8 mm 63/37, 50 g</td><td class="num">1</td><td class="num">1,250</td><td></td><td><span class="pill wait">backorder</span></td></tr>
+      <tr><td>Flux pen + desoldering wick</td><td class="num">2</td><td class="num">1,950</td><td></td><td><span class="pill ok">in stock</span></td></tr>
+      <tr class="group"><td colspan="5">Power and protection</td></tr>
+      <tr><td>Glass fuses 5×20 (50 pcs) + 3 holders</td><td class="num">4</td><td class="num">1,440</td><td>fuse the 24 V input and the LED supply</td><td><span class="pill wait">fuses backorder</span></td></tr>
+      <tr><td>LM2596 buck 1–35 V 3 A</td><td class="num">1 <span class="pill wait">wanted 2</span></td><td class="num">450</td><td>spare 12 V or 5 V rail</td><td><span class="pill wait">backorder</span></td></tr>
+      <tr class="group"><td colspan="5">Mechanical (for the printed case)</td></tr>
+      <tr><td>M3 brass standoff kit, 120 pcs</td><td class="num">1</td><td class="num">2,900</td><td>mount boards inside the case</td><td><span class="pill ok">in stock</span></td></tr>
+      <tr><td>M3 heat‑set inserts 5×4.2 mm (5‑pack)</td><td class="num">6</td><td class="num">1,800</td><td>30 inserts for screwing printed parts</td><td><span class="pill ok">in stock</span></td></tr>
+      <tr class="group"><td>Total</td><td></td><td class="num">57,340</td><td colspan="2">+ shipping from 1,250 Ft</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note">Not added: a soldering iron (the shop's 80 W adjustable one is 3,000 Ft, if you don't have one) and new LED strips (I assumed you already have the WS2815s). If you'd rather not wait for the backordered items, remove them in the cart. The rest is in stock and would ship sooner.</div>
+</section>
+
+<section id="elsewhere">
+  <h2>Not on modulshop: buy at Hestore.hu</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Item</th><th>Hestore code</th><th class="num">Net Ft / pc</th><th class="num">Qty</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>INMP441 I2S MEMS microphone</td><td class="mono">INMP441-M</td><td class="num">1,850</td><td class="num">2</td><td>the voice mic; modulshop only has analog mics</td></tr>
+      <tr><td>74HCT125 (DIP‑14) or SN74AHCT125N</td><td class="mono">100.215.74 / 100.429.91</td><td class="num">~430</td><td class="num">2</td><td>3.3 V → 5 V LED data buffer. Modulshop's BSS138 level shifters are too slow for WS281x.</td></tr>
+    </tbody>
+  </table></div>
+  <p style="color:var(--muted);font-size:13px">Hestore lists prices without VAT; add 27%.</p>
+</section>
+
+<section id="speakers">
+  <h2>Speakers</h2>
+  <p>All three options are 3.5–4" Dayton drivers, sized for the TAS5756M or TPA3118 at living‑room volume. Prices are from <a href="https://www.soundimports.eu" target="_blank" rel="noopener">soundimports.eu</a> (NL, ships to Hungary), incl. 21% NL VAT.</p>
+  <div class="grid">
+    <div class="card pick"><span class="pill acc">chosen</span><h3>A · Active 2‑way, one box</h3>
+      <p><a href="https://www.soundimports.eu/en/dayton-audio-nd105-4.html" target="_blank" rel="noopener">Dayton ND105‑4</a> woofer €36.45 + <a href="https://www.soundimports.eu/en/dayton-audio-nd20fa-6.html" target="_blank" rel="noopener">ND20FA‑6</a> tweeter €14.95. <b>≈ €51 per speaker</b>, both in stock.</p>
+      <p>The TPA3118's left channel drives the woofer and the right drives the tweeter. I add a digital crossover (Linkwitz‑Riley 24 dB/oct at ~3 kHz) to the DSP component you already run, so there's no passive crossover to buy, and you can tune it from HA. Mono output, which suits a smart speaker.</p>
+      <p>Box: ~3 L sealed or ~4.5 L ported (≈60 Hz), plus a sealed electronics bay.</p></div>
+    <div class="card"><h3>B · Stereo bookshelf pair</h3>
+      <p><a href="https://makerworld.com/en/models/1057827" target="_blank" rel="noopener">MakerWorld 1057827</a>: 2× ND91‑4 (€33.95) + 2× ND20FA‑6 + 2× Dayton XO2W‑4.5K passive crossovers. About €100 in drivers plus the crossovers.</p>
+      <p>Proven, good-sounding design, but heavy prints (PETG, ≥35% infill, ~1.1 kg each). <span class="pill no">ND91‑4 out of stock until 18 Dec 2026</span> License CC BY‑NC‑SA, so remixing is allowed.</p></div>
+    <div class="card"><h3>C · Simple full‑range pair</h3>
+      <p><a href="https://makerworld.com/en/models/2007533" target="_blank" rel="noopener">Hilbert Reflex Speakers</a>: 2× <a href="https://www.soundimports.eu/en/dayton-audio-ps95-8.html" target="_blank" rel="noopener">Dayton PS95‑8</a> at €26.45, in stock. <b>≈ €53 for the pair.</b></p>
+      <p>2.5 L, port tuned ~70 Hz, prints without supports, no crossover. Use your DSP bass shelf. Public‑domain license, so it's the easiest to remix with a sensor bay. Best fit for the second room (N16R8 + PCM5102A + TPA3118).</p></div>
+  </div>
+</section>
+
+<section id="case">
+  <h2>The case: option A, designed</h2>
+  <p>A parametric OpenSCAD model is in <code>case/smart-speaker.scad</code>, and ready STLs are in <code>case/stl/</code>.</p>
+  <ul>
+    <li><b>Size:</b> 190 × 180 × 303 mm in total. Every part fits a 220 × 220 mm print bed.</li>
+    <li><b>Chamber:</b> about 5.0 L net, with an L‑shaped port (2× 30×18 mm, along the floor and up the back wall) tuned to about 56 Hz. Revised after the design review; see the build guide.</li>
+    <li><b>Expected bass:</b> −3 dB at 61 Hz in free space (about 50 Hz near a wall), with a 42 Hz high‑pass in the DSP protecting the woofer.</li>
+  </ul>
+  <div class="grid">
+    <figure class="card" style="margin:0"><img src="case-img/assembled-front.jpg" alt="Assembled speaker from the front: woofer below the tweeter, port slot under the woofer, translucent ring under the top cap"><figcaption class="mono" style="font-size:12px;color:var(--muted)">Front: tweeter, woofer, port slot. Translucent VU ring under the cap.</figcaption></figure>
+    <figure class="card" style="margin:0"><img src="case-img/exploded-front.jpg" alt="Exploded view showing base, body, gasket, electronics bay, light ring and top cap"><figcaption class="mono" style="font-size:12px;color:var(--muted)">Stack: base · body · gasket · bay · light ring · top cap</figcaption></figure>
+    <figure class="card" style="margin:0"><img src="case-img/assembled-back.jpg" alt="Assembled speaker from the back with the connector plate and side vents"><figcaption class="mono" style="font-size:12px;color:var(--muted)">Back: DC in, ESP USB‑C, vents next to the amp</figcaption></figure>
+    <figure class="card" style="margin:0"><img src="case-img/body-section.jpg" alt="Cross-section of the body showing the floor slot port, insert bosses and driver recesses"><figcaption class="mono" style="font-size:12px;color:var(--muted)">Section: floor port, self-supporting insert bosses, flush driver recesses</figcaption></figure>
+  </div>
+
+  <h3>The light: your strips, no rings needed</h3>
+  <p>Strips can bend around a vertical wall but not flat in a circle. So both strips wrap <i>around</i> the speaker, and their LEDs face outwards. You need about 60 cm of each strip.</p>
+  <div class="grid">
+    <div class="card"><h3>VU halo, top</h3><p>The strip sticks into a channel on a skirt under the top cap. A translucent band sits 12 mm in front of the LEDs, and that gap blends the dots into one soft, even glow. Strip path: <b>591 mm</b>.</p>
+      <p>Print <code>light_ring</code> in natural or white PETG in <b>vase mode</b>, a single 0.8–1 mm wall. That gives the smoothest glow.</p></div>
+    <div class="card"><h3>Ambient glow, bottom</h3><p>The strip runs around the plinth, which is set 14 mm in from the body edge. The body's overhang hides the LEDs, so you only see light washing over the table, and the speaker looks like it floats. Strip path: <b>578 mm</b>.</p></div>
+    <div class="card"><h3>LED count</h3><p>It depends on your strip's density: 60 LEDs/m gives about 35 per strip, 30 LEDs/m about 18. Tell me which strip you have and I'll set <code>vu_leds</code> / <code>ambient_leds</code>. Start and end each strip at the rear centre, where the wire notches are.</p></div>
+  </div>
+
+  <h3>Where everything goes</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Part</th><th>Place</th><th>Why there</th></tr></thead>
+    <tbody>
+      <tr><td>Woofer ND105‑4</td><td>front, flush, 4× M3 into inserts</td><td>low on the baffle, above the port</td></tr>
+      <tr><td>Tweeter ND20FA‑6</td><td>front, flush press‑fit + a bead of silicone</td><td>83 mm above the woofer centre</td></tr>
+      <tr><td>LD2410C radar</td><td>bay front wall, behind a 1.5 mm window</td><td>sees the room, not the drivers. Lower the sensitivity of gates 0–1 if music triggers it.</td></tr>
+      <tr><td>IR receiver</td><td>bay front, 5.5 mm hole</td><td>line of sight to the remote</td></tr>
+      <tr><td>INMP441 mic</td><td>top cap, rear centre, 1.4 mm port + foam gasket</td><td>as far from the woofer as possible</td></tr>
+      <tr><td>BH1750</td><td>top cap, 8 mm window, rear left</td><td>inside the skirt, so the VU LEDs don't shine on it</td></tr>
+      <tr><td>KY‑040 encoder</td><td>top, front right</td><td>volume; press = play/pause</td></tr>
+      <tr><td>TTP223 touch</td><td>top, front left, under a 1.2 mm skin with a ring mark</td><td>e.g. mic mute or start Assist</td></tr>
+      <tr><td>AHT20 + BMP280</td><td>pocket in the plinth, vented through the bottom</td><td>far from the amp heat at the top</td></tr>
+      <tr><td>ESP, DAC, amp, XL4015, 12 V buck</td><td>bay tray (10 mm hole grid, M3 standoffs)</td><td>ESP USB‑C faces the rear plate slot. Put the amp next to the side vents.</td></tr>
+      <tr><td>Wires base ↔ bay</td><td>sealed 9 mm conduit in the rear‑left corner</td><td>it doesn't leak into the speaker chamber</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Print and assemble</h3>
+  <ol>
+    <li><b>Print <code>woofer_fit</code> and <code>tweeter_fit</code> first</b>, about 30 minutes each. The sizes now come from Dayton's spec sheets: ND105‑4 cutout 93 mm, bolt circle 108.5 mm, surface‑mounted; ND20FA‑6 press‑fit 33 mm with a 45 mm faceplate.</li>
+    <li><b>Body, bay, base, top cap:</b> PETG, 5 walls, 5 top/bottom layers, ≥35% gyroid infill. Print the body upright with no supports; the insert bosses have 45° cones. Print the top cap upside down; the STL is already flipped.</li>
+    <li><b>Seal the body.</b> Any leak ruins the bass. Brush thin epoxy inside, or at least check the seams. Gasket: print <code>gasket</code> in TPU, or use it as a template for 1–2 mm foam tape.</li>
+    <li><b>Heat-set inserts (26 of the 30 in your cart):</b> body rim 8, body floor 4, woofer 4, bay columns 4, tray 4, rear plate 2.</li>
+    <li><b>Polyfill</b> loosely in the chamber, kept away from the port slot. Seal the speaker‑wire hole in the bay floor with hot glue.</li>
+    <li><b>Screws</b> (buy at a hardware store; modulshop has no M3 set): about 10× M3×8, 14× M3×10, 8× M3×12, plus four 12 mm rubber or TPU feet.</li>
+  </ol>
+  <div class="note">The rear plate fits the Hestore DC‑21SC / DC‑25SC panel jacks (11.5 mm hole). Everything else is parametric too: open the .scad in OpenSCAD (installed on your Mac), change a number, and export with F6.</div>
+</section>
+
+<section id="next">
+  <h2>Order of work</h2>
+  <ol>
+    <li>Check the cart and order it. I didn't submit anything.</li>
+    <li>Order 2× INMP441 and 2× 74HCT125 from Hestore.</li>
+    <li>When the parts arrive: add the LEDs with the buffer, then the BH1750, AHT20 and LD2410C on the S3‑Zero. I write the YAML for all of them.</li>
+    <li>Order the ND105‑4 and ND20FA‑6 from soundimports.eu, print the two fit tests, and adjust the .scad if needed.</li>
+    <li>Move the player to an N16R8: same pins, plus the INMP441 and the esphome‑audio‑stack AEC. Test the wake word while music plays.</li>
+    <li>Print the case, set the LED counts in the firmware, and add the DSP crossover.</li>
+    <li>Build every speaker the same way: N16R8 + PCM5102A + TPA3118D2 + XL4015. Keep the DigiAMP+ and S3‑Zero as the bench rig.</li>
+  </ol>
+</section>
+
+<footer>Sources:
+  <a href="https://github.com/n-IA-hane/esphome-audio-stack" target="_blank" rel="noopener">esphome-audio-stack</a> ·
+  <a href="https://github.com/esphome/esphome/pull/17083" target="_blank" rel="noopener">ESPHome PR #17083 (wake word + ESP‑SR)</a> ·
+  <a href="https://mischianti.org/waveshare-esp32-s3-zero-high-resolution-datasheet-pinout-and-specs/" target="_blank" rel="noopener">S3‑Zero pinout</a> ·
+  modulshop.hu and hestore.hu product pages, 14 Oct 2026.</footer>
+
+</div>

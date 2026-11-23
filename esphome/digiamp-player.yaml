@@ -1,0 +1,516 @@
+# Music Assistant player: ESP32-S3-Zero + IQaudio Pi-DigiAMP+ (TAS5756M)
+# Streams from Music Assistant over Sendspin (lossless FLAC, 48 kHz / 24-bit), plays over I2S.
+#
+# Wiring (ESP GPIO -> DigiAMP+ header pin):
+#   GP4 -> 12 BCLK   GP5 -> 35 LRCLK   GP6 -> 40 DATA
+#   GP7 ->  3 SDA    GP8 ->  5 SCL     GP9 -> 15 MUTE (high = unmuted)
+#   GND ->  9        3V3 ->  1         (never connect 5V to the ESP's 3V3)
+#   GP10 -> VU meter strip DIN     GP11 -> breathing strip DIN   (330 ohm in series)
+
+substitutions:
+  name: digiamp-player
+  friendly_name: DigiAMP Player
+  # Hardware verified up to 176.4 kHz/32-bit, but ESPHome's speaker_source media player
+  # tops out at 48 kHz -> 48 kHz / 24-bit lossless FLAC is the ceiling of this software path
+  sample_rate: "48000"
+  # LED strips (12 V WS2815, powered from the buck converter). Set these to your real LED counts.
+  vu_leds: "30"        # GP10: VU meter
+  ambient_leds: "10"   # GP11: breathing light
+  led_order: GRB       # if red/green look swapped, try RGB
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  on_boot:
+    # after I2C is up: configure the amp, then release mute
+    - priority: 600
+      then:
+        - lambda: id(dac_init).execute();
+    # push restored DSP settings into the DSP once all entities have loaded
+    - priority: -100
+      then:
+        - lambda: |-
+            auto d = id(dsp_out);
+            d->set_enabled(id(dsp_enabled).state);
+            d->set_mono(id(dsp_mono).state);
+            d->set_gain_db(0, id(dsp_left_gain).state);
+            d->set_gain_db(1, id(dsp_right_gain).state);
+            d->set_treble_db(0, id(dsp_left_treble).state);
+            d->set_treble_db(1, id(dsp_right_treble).state);
+            d->set_treble_hz(id(dsp_treble_freq).state);
+            d->set_bass_db(id(dsp_bass).state);
+            d->set_bass_hz(id(dsp_bass_freq).state);
+        - light.turn_on:
+            id: vu_strip
+            effect: VU meter
+        - light.turn_on:
+            id: ambient_strip
+            effect: Breathing
+
+external_components:
+  - source:
+      type: local
+      path: components   # ./components/dsp: mono mix + gain + bass/treble shelves
+
+esp32:
+  variant: esp32s3
+  board: esp32-s3-devkitc-1
+  flash_size: 4MB
+  framework:
+    type: esp-idf
+    sdkconfig_options:
+      CONFIG_ESP32S3_DEFAULT_CPU_FREQ_240: "y"
+      CONFIG_ESP32S3_DATA_CACHE_64KB: "y"
+      CONFIG_ESP32S3_DATA_CACHE_LINE_64B: "y"
+
+psram:
+  mode: quad
+  speed: 80MHz
+
+logger:
+  level: INFO
+
+api:
+  encryption:
+    key: !secret api_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  power_save_mode: none   # avoids audio dropouts
+  output_power: 8.5dB     # the S3-Zero's small antenna fails to authenticate at full power
+  ap:
+    ssid: "DigiAMP Player Setup"
+    password: !secret fallback_ap_password
+
+captive_portal:
+
+# ---------- DigiAMP+ (TAS5756M) control ----------
+i2c:
+  sda: GPIO7
+  scl: GPIO8
+  frequency: 100kHz
+  id: i2c_bus
+
+i2c_device:
+  id: dac
+  address: 0x4C
+
+output:
+  - platform: gpio
+    id: amp_mute_pin
+    pin: GPIO9   # header pin 15 (GPIO22 on a Pi): high = amplifier unmuted
+
+script:
+  - id: dac_init
+    then:
+      - output.turn_off: amp_mute_pin
+      - lambda: |-
+          auto w = [](uint8_t reg, uint8_t val) { id(dac).write_byte(reg, val); };
+          w(0x00, 0x00);   // page 0
+          w(0x02, 0x10);   // standby
+          w(0x01, 0x11);   // reset modules + registers
+          delay(10);
+          w(0x01, 0x00);
+          w(0x02, 0x10);   // stay in standby while configuring
+          w(0x0D, 0x10);   // PLL reference = BCLK (the ESP sends no MCLK)
+          w(0x25, 0x08);   // ignore clock-halt detection, auto-relock when I2S restarts
+          w(0x28, 0x03);   // I2S, 32-bit words (keeps all 24 bits of the stream)
+          uint8_t v = (uint8_t) (0x30 + 2 * id(amp_limit).state);  // 0x30 = 0 dB, -0.5 dB/step
+          w(0x3D, v);      // left digital volume
+          w(0x3E, v);      // right digital volume
+          w(0x03, 0x00);   // unmute DAC
+          w(0x02, 0x00);   // run
+      - delay: 50ms
+      - output.turn_on: amp_mute_pin
+
+number:
+  # Hard ceiling for the amp: the DigiAMP+ can push ~35 W, too much for a small speaker.
+  # 0 = full power, each step = 1 dB quieter. Music Assistant's volume works on top of this.
+  - platform: template
+    id: amp_limit
+    name: Amp limit
+    icon: mdi:volume-minus
+    entity_category: config
+    unit_of_measurement: dB
+    min_value: 0
+    max_value: 40
+    step: 1
+    initial_value: 6
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: |-
+          uint8_t v = (uint8_t) (0x30 + 2 * x);
+          id(dac).write_byte(0x3D, v);
+          id(dac).write_byte(0x3E, v);
+
+  # ---- DSP (left = coax speaker, right = 2-way via passive crossover) ----
+  - platform: template
+    id: dsp_left_gain
+    name: "DSP left gain"
+    icon: mdi:volume-low
+    entity_category: config
+    unit_of_measurement: dB
+    min_value: -30
+    max_value: 6
+    step: 0.5
+    initial_value: -6
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: id(dsp_out).set_gain_db(0, x);
+  - platform: template
+    id: dsp_right_gain
+    name: "DSP right gain"
+    icon: mdi:volume-high
+    entity_category: config
+    unit_of_measurement: dB
+    min_value: -30
+    max_value: 6
+    step: 0.5
+    initial_value: 0
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: id(dsp_out).set_gain_db(1, x);
+  - platform: template
+    id: dsp_left_treble
+    name: "DSP left treble"
+    icon: mdi:tune-vertical
+    entity_category: config
+    unit_of_measurement: dB
+    min_value: -12
+    max_value: 6
+    step: 0.5
+    initial_value: -6
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: id(dsp_out).set_treble_db(0, x);
+  - platform: template
+    id: dsp_right_treble
+    name: "DSP right treble"
+    icon: mdi:tune-vertical
+    entity_category: config
+    unit_of_measurement: dB
+    min_value: -12
+    max_value: 6
+    step: 0.5
+    initial_value: -3
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: id(dsp_out).set_treble_db(1, x);
+  - platform: template
+    id: dsp_treble_freq
+    name: "DSP treble frequency"
+    icon: mdi:sine-wave
+    entity_category: config
+    unit_of_measurement: Hz
+    min_value: 1000
+    max_value: 8000
+    step: 100
+    initial_value: 3000
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: id(dsp_out).set_treble_hz(x);
+  - platform: template
+    id: dsp_bass
+    name: "DSP bass"
+    icon: mdi:speaker
+    entity_category: config
+    unit_of_measurement: dB
+    min_value: -6
+    max_value: 6
+    step: 0.5
+    initial_value: 2
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: id(dsp_out).set_bass_db(x);
+  - platform: template
+    id: dsp_bass_freq
+    name: "DSP bass frequency"
+    icon: mdi:sine-wave
+    entity_category: config
+    unit_of_measurement: Hz
+    min_value: 60
+    max_value: 400
+    step: 10
+    initial_value: 150
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: id(dsp_out).set_bass_hz(x);
+
+  # ---- LED VU meter ----
+  - platform: template
+    id: vu_sensitivity
+    name: "VU sensitivity"
+    icon: mdi:knob
+    entity_category: config
+    unit_of_measurement: dB
+    min_value: 0
+    max_value: 30
+    step: 1
+    initial_value: 12
+    optimistic: true
+    restore_value: true
+  - platform: template
+    id: vu_range
+    name: "VU range"
+    icon: mdi:arrow-expand-vertical
+    entity_category: config
+    unit_of_measurement: dB
+    min_value: 12
+    max_value: 60
+    step: 1
+    initial_value: 36
+    optimistic: true
+    restore_value: true
+  - platform: template
+    id: vu_delay
+    name: "VU delay"
+    icon: mdi:timer-sand
+    entity_category: config
+    unit_of_measurement: ms
+    min_value: 0
+    max_value: 500
+    step: 10
+    initial_value: 100
+    optimistic: true
+    restore_value: true
+
+switch:
+  - platform: template
+    id: dsp_enabled
+    name: "DSP enabled"
+    icon: mdi:equalizer
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_turn_on:
+      - lambda: id(dsp_out).set_enabled(true);
+    on_turn_off:
+      - lambda: id(dsp_out).set_enabled(false);
+  - platform: template
+    id: dsp_mono
+    name: "DSP mono"
+    icon: mdi:speaker-multiple
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_turn_on:
+      - lambda: id(dsp_out).set_mono(true);
+    on_turn_off:
+      - lambda: id(dsp_out).set_mono(false);
+
+sensor:
+  - platform: wifi_signal
+    name: WiFi signal
+    update_interval: 60s
+    entity_category: diagnostic
+
+text_sensor:
+  - platform: template
+    name: Amp state
+    id: amp_state
+    icon: mdi:amplifier
+    entity_category: diagnostic
+    update_interval: 10s
+    lambda: |-
+      uint8_t st = 0;
+      if (id(dac).read_register(0x76, &st, 1) != i2c::ERROR_OK) return {"not responding"};
+      switch (st & 0x0F) {
+        case 0: return {"powerdown"};
+        case 1: return {"waiting for clock"};
+        case 2: case 3: return {"calibrating"};
+        case 4: return {"ramping up"};
+        case 5: return {"playing"};
+        case 6: return {"output short!"};
+        case 7: return {"ramping down"};
+        case 8: return {"standby (no I2S)"};
+        default: return {"unknown"};
+      }
+
+button:
+  - platform: template
+    name: Re-init amp
+    entity_category: config
+    on_press:
+      - script.execute: dac_init
+  - platform: restart
+    name: Restart
+    entity_category: config
+
+light:
+  - platform: esp32_rmt_led_strip
+    id: vu_strip
+    name: "VU meter"
+    pin: GPIO10
+    num_leds: ${vu_leds}
+    chipset: WS2812   # WS2815 uses the same timing
+    rmt_symbols: 96   # the S3 has 4 RMT blocks (48 symbols each): 2 per strip
+    rgb_order: ${led_order}
+    restore_mode: RESTORE_DEFAULT_ON
+    default_transition_length: 300ms
+    effects:
+      - addressable_lambda:
+          name: VU meter
+          update_interval: 16ms
+          lambda: |-
+            // level of the audio leaving the speaker right now
+            static float level = 0, peak = 0;
+            static uint32_t peak_hold = 0;
+            const float db = id(dsp_out).get_level_db(id(vu_delay).state) + id(vu_sensitivity).state;
+            const float range = id(vu_range).state;
+            const float target = clamp((db + range) / range, 0.0f, 1.0f);
+            level += (target - level) * (target > level ? 0.6f : 0.08f);  // fast attack, slow release
+            const int n = it.size();
+            const float lit = level * n;
+            if (lit >= peak) { peak = lit; peak_hold = millis(); }
+            else if (millis() - peak_hold > 700) peak = std::max(lit, peak - 0.3f);
+            for (int i = 0; i < n; i++) {
+              const float pos = n > 1 ? (float) i / (n - 1) : 0;
+              Color c = pos < 0.6f ? Color(0, 255, 40) : pos < 0.85f ? Color(255, 170, 0) : Color(255, 0, 0);
+              const float fill = clamp(lit - i, 0.0f, 1.0f);  // partial top LED for smooth movement
+              it[i] = c * (uint8_t) (fill * 255);
+            }
+            if (peak >= 1.0f) it[std::min((int) peak, n - 1)] = Color(255, 255, 255);
+      - addressable_lambda:
+          name: VU meter (center)
+          update_interval: 16ms
+          lambda: |-
+            static float level = 0;
+            const float db = id(dsp_out).get_level_db(id(vu_delay).state) + id(vu_sensitivity).state;
+            const float range = id(vu_range).state;
+            const float target = clamp((db + range) / range, 0.0f, 1.0f);
+            level += (target - level) * (target > level ? 0.6f : 0.08f);
+            const int n = it.size();
+            const float half = n / 2.0f, lit = level * half;
+            for (int i = 0; i < n; i++) {
+              const float d = fabsf(i + 0.5f - half);  // distance from the middle
+              const float pos = d / half;
+              Color c = pos < 0.6f ? Color(0, 255, 40) : pos < 0.85f ? Color(255, 170, 0) : Color(255, 0, 0);
+              it[i] = c * (uint8_t) (clamp(lit - d + 0.5f, 0.0f, 1.0f) * 255);
+            }
+      - addressable_lambda:
+          name: Level glow
+          update_interval: 16ms
+          lambda: |-
+            // whole strip in the light's colour, brightness follows the music
+            static float level = 0;
+            const float db = id(dsp_out).get_level_db(id(vu_delay).state) + id(vu_sensitivity).state;
+            const float range = id(vu_range).state;
+            const float target = clamp((db + range) / range, 0.0f, 1.0f);
+            level += (target - level) * (target > level ? 0.5f : 0.06f);
+            it.all() = current_color * (uint8_t) (level * 255);
+      - addressable_rainbow:
+          name: Rainbow
+      - addressable_color_wipe:
+          name: Color wipe
+      - pulse:
+          name: Breathing
+          transition_length: 2.5s
+          update_interval: 2.5s
+          min_brightness: 10%
+          max_brightness: 100%
+
+  - platform: esp32_rmt_led_strip
+    id: ambient_strip
+    name: "Ambient light"
+    pin: GPIO11
+    num_leds: ${ambient_leds}
+    chipset: WS2812
+    rmt_symbols: 96
+    rgb_order: ${led_order}
+    restore_mode: RESTORE_DEFAULT_ON
+    default_transition_length: 1s
+    effects:
+      - pulse:
+          name: Breathing
+          transition_length: 2.5s
+          update_interval: 2.5s
+          min_brightness: 8%
+          max_brightness: 100%
+      - pulse:
+          name: Slow breathing
+          transition_length: 5s
+          update_interval: 5s
+          min_brightness: 5%
+          max_brightness: 80%
+      - addressable_rainbow:
+          name: Rainbow
+          speed: 5
+      - addressable_twinkle:
+          name: Twinkle
+      - addressable_lambda:
+          name: Music glow
+          update_interval: 16ms
+          lambda: |-
+            static float level = 0;
+            const float db = id(dsp_out).get_level_db(id(vu_delay).state) + id(vu_sensitivity).state;
+            const float target = clamp((db + id(vu_range).state) / id(vu_range).state, 0.0f, 1.0f);
+            level += (target - level) * (target > level ? 0.4f : 0.04f);
+            it.all() = current_color * (uint8_t) (40 + level * 215);
+
+# ---------- Audio ----------
+i2s_audio:
+  - id: i2s_out
+    i2s_lrclk_pin: GPIO5
+    i2s_bclk_pin: GPIO4
+
+speaker:
+  - platform: i2s_audio
+    id: i2s_speaker
+    i2s_audio_id: i2s_out
+    dac_type: external
+    i2s_dout_pin: GPIO6
+    channel: stereo
+    sample_rate: ${sample_rate}
+    bits_per_sample: 32bit
+    buffer_duration: 100ms
+
+  # pass-through at 48 kHz; converts bit depth to the 32-bit I2S slots
+  - platform: resampler
+    id: media_resampler
+    output_speaker: dsp_out
+    sample_rate: ${sample_rate}
+    bits_per_sample: 32
+
+  # DSP between the resampler and the DAC (runs on the 32-bit stream)
+  - platform: dsp
+    id: dsp_out
+    output_speaker: i2s_speaker
+    num_channels: 2
+    sample_rate: ${sample_rate}
+    bits_per_sample: 32
+
+sendspin:
+  task_stack_in_psram: true
+
+media_source:
+  - platform: sendspin
+    id: sendspin_source
+    sample_rate: ${sample_rate}
+    codecs: [flac, pcm]   # lossless only
+
+media_player:
+  - platform: speaker_source
+    id: player
+    name: None   # entity is named after the device
+    volume_initial: 40%
+    volume_increment: 2%
+    media_pipeline:
+      speaker: media_resampler
+      format: FLAC
+      num_channels: 2
+      sample_rate: ${sample_rate}
+      sources:
+        - sendspin_source

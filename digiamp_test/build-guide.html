@@ -1,0 +1,470 @@
+<title>Smart Speaker Build Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column; the LED studio is a two-pane bench (stage + controls) that stacks on phones. */
+:root{
+  --bg:#f3f4f1; --panel:#ffffff; --ink:#1c2220; --muted:#5b6762; --line:#d8ddd8;
+  --accent:#b4531a; --accent-soft:#f6e6da; --ok:#2f7a4b; --ok-soft:#e1f0e5; --warn:#8f6400; --warn-soft:#f7edcf;
+  --stage:#0d1012;
+  --display:"Archivo","Helvetica Neue",Arial,sans-serif;
+  --body:"IBM Plex Sans","Helvetica Neue",Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#131816; --panel:#1b221f; --ink:#e5eae6; --muted:#9aa6a0; --line:#2e3833;
+  --accent:#e8874a; --accent-soft:#3a2617; --ok:#6cc48c; --ok-soft:#1d3226; --warn:#e2b54a; --warn-soft:#352c14; --stage:#07090a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#131816; --panel:#1b221f; --ink:#e5eae6; --muted:#9aa6a0; --line:#2e3833;
+  --accent:#e8874a; --accent-soft:#3a2617; --ok:#6cc48c; --ok-soft:#1d3226; --warn:#e2b54a; --warn-soft:#352c14; --stage:#07090a; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 var(--body);padding-inline:16px;padding-block:28px 64px}
+.wrap{max-width:1000px;margin:0 auto;display:flex;flex-direction:column;gap:44px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.2}
+h1{font-size:clamp(28px,5vw,42px);font-weight:800;letter-spacing:-.01em}
+h2{font-size:24px;font-weight:700;padding-bottom:8px;border-bottom:2px solid var(--ink)}
+h3{font-size:17px;font-weight:700}
+p{margin:0;max-width:70ch}
+a{color:var(--accent)}
+code,.mono{font-family:var(--mono);font-size:.9em}
+section{display:flex;flex-direction:column;gap:16px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.lede{font-size:17px;color:var(--muted)}
+.stat{display:flex;flex-wrap:wrap;gap:12px}
+.stat div{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 16px;min-width:130px;flex:1}
+.stat b{display:block;font:700 21px/1.2 var(--display);font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:500 12px/1.3 var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted);background:var(--bg)}
+tr:last-child td{border-bottom:0}
+td.mono{white-space:nowrap}
+.note{background:var(--warn-soft);border-left:4px solid var(--warn);padding:12px 16px;border-radius:4px}
+.note.acc{background:var(--accent-soft);border-left-color:var(--accent)}
+ul,ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:6px;max-width:74ch}
+figure{margin:0}
+figcaption{font:12px/1.4 var(--mono);color:var(--muted)}
+/* LED studio */
+.studio{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:0;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+@media (max-width:760px){.studio{grid-template-columns:1fr}}
+.stage{background:var(--stage);display:flex;align-items:center;justify-content:center;min-height:440px;position:relative}
+.stage canvas{width:100%;max-width:440px;height:auto;display:block}
+.controls{background:var(--panel);padding:20px;display:flex;flex-direction:column;gap:18px;min-width:0}
+.ctl{display:flex;flex-direction:column;gap:8px}
+.ctl label,.ctl .lbl{font:500 12px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{font:500 13px/1 var(--body);padding:8px 11px;border-radius:99px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.chips button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+input[type=color]{width:44px;height:30px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:2px}
+input[type=range]{flex:1;min-width:120px;accent-color:var(--accent)}
+.hint{font-size:13px;color:var(--muted)}
+.flow{font-family:var(--mono);font-size:12.5px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px;overflow-x:auto;white-space:pre;line-height:1.55}
+.topview{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px;overflow-x:auto}
+.topview svg{display:block;width:100%;max-width:640px;height:auto;margin:0 auto}
+.topview text{font-family:var(--body);fill:var(--ink)}
+.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.gallery img{border-radius:6px;border:1px solid var(--line);background:#fafafa}
+footer{color:var(--muted);font-size:13px}
+</style>
+
+<div class="wrap">
+
+<header style="display:flex;flex-direction:column;gap:12px">
+  <span class="eyebrow">Build guide · speaker option A · v2 (design reviewed) · 14 Oct 2026</span>
+  <h1>Smart Speaker Build Guide</h1>
+  <p class="lede">A printed, Wi‑Fi multiroom speaker for Music Assistant, with a voice assistant, presence and climate sensors, and two light strips. Every part is listed in the shopping list; this page covers how it sounds, how it's wired and how to build it.</p>
+  <div class="stat">
+    <div><b>190×180×303 mm</b><span>printed PETG, 6 main parts</span></div>
+    <div><b>61 Hz – 20 kHz</b><span>−3 dB in free space; ≈50 Hz near a wall (simulated)</span></div>
+    <div><b>2‑way active</b><span>4″ woofer + ¾″ tweeter, crossover in software</span></div>
+    <div><b>35 + 34 LEDs</b><span>VU halo + ambient floor glow (60 LED/m)</span></div>
+  </div>
+</header>
+
+<section id="leds">
+  <h2>What the light looks like</h2>
+  <p>A front view, drawn to scale from the CAD model. Pick an effect for each strip; they are the same effects the firmware has. The VU halo glows through a translucent band 12 mm in front of the LEDs. The ambient strip hides under the body's 14 mm overhang, so you only see its light on the table.</p>
+  <div class="studio">
+    <div class="stage"><canvas id="cv" width="440" height="560" aria-label="Animated front view of the speaker showing the selected LED effects"></canvas></div>
+    <div class="controls">
+      <div class="ctl"><span class="lbl">Top · VU halo</span>
+        <div class="chips" id="topFx">
+          <button type="button" data-fx="vu" aria-pressed="true">VU meter (center)</button>
+          <button type="button" data-fx="glow" aria-pressed="false">Level glow</button>
+          <button type="button" data-fx="rainbow" aria-pressed="false">Rainbow</button>
+          <button type="button" data-fx="breath" aria-pressed="false">Breathing</button>
+          <button type="button" data-fx="off" aria-pressed="false">Off</button>
+        </div></div>
+      <div class="ctl"><span class="lbl">Bottom · ambient glow</span>
+        <div class="chips" id="botFx">
+          <button type="button" data-fx="breath" aria-pressed="true">Breathing</button>
+          <button type="button" data-fx="music" aria-pressed="false">Music glow</button>
+          <button type="button" data-fx="rainbow" aria-pressed="false">Rainbow</button>
+          <button type="button" data-fx="twinkle" aria-pressed="false">Twinkle</button>
+          <button type="button" data-fx="off" aria-pressed="false">Off</button>
+        </div></div>
+      <div class="ctl"><label for="col">Breathing colour</label>
+        <div class="row"><input type="color" id="col" value="#ff8a3d"><span class="hint">used by Breathing on either strip</span></div></div>
+      <div class="ctl"><label for="room">Room light</label>
+        <div class="row"><input type="range" id="room" min="0" max="100" value="12"><span class="hint" id="roomTxt">evening</span></div></div>
+      <div class="ctl"><span class="lbl">Music</span>
+        <div class="chips" id="music"><button type="button" data-m="1" aria-pressed="true">Playing</button><button type="button" data-m="0" aria-pressed="false">Paused</button></div></div>
+      <p class="hint">This is an illustration with simulated music, not a photo. Real colours depend on your strip and the translucent filament.</p>
+    </div>
+  </div>
+</section>
+
+<section id="top">
+  <h2>The top: one knob, one touch pad</h2>
+  <div class="topview">
+  <svg viewBox="-150 -125 300 250" role="img" aria-label="Top view of the speaker with the knob, touch pad, microphone hole and light sensor window labelled">
+    <defs>
+      <linearGradient id="capg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a4045"/><stop offset="1" stop-color="#24282b"/></linearGradient>
+      <radialGradient id="knobg" cx=".35" cy=".35" r=".8"><stop offset="0" stop-color="#e9ecee"/><stop offset="1" stop-color="#8d959b"/></radialGradient>
+    </defs>
+    <rect x="-95" y="-90" width="190" height="180" rx="40" fill="#f2c9a6" opacity=".55"/>
+    <rect x="-93.4" y="-88.4" width="186.8" height="176.8" rx="38.4" fill="url(#capg)"/>
+    <!-- screws -->
+    <g fill="#15181a" stroke="#5c646a" stroke-width=".6">
+      <circle cx="-55" cy="50" r="3.2"/><circle cx="55" cy="50" r="3.2"/><circle cx="-55" cy="-50" r="3.2"/><circle cx="55" cy="-50" r="3.2"/>
+    </g>
+    <!-- knob (front right: x=25, y=-38 → svg y=+38) -->
+    <circle cx="25" cy="38" r="13" fill="url(#knobg)" stroke="#5c646a" stroke-width=".8"/>
+    <rect x="24.2" y="26" width="1.6" height="5" fill="#2a2f33"/>
+    <!-- touch pad (front left) -->
+    <circle cx="-40" cy="38" r="12.2" fill="none" stroke="#9aa3a9" stroke-width="1.4"/>
+    <circle cx="-40" cy="38" r="9.5" fill="#2e3337"/>
+    <!-- mic -->
+    <circle cx="0" cy="-58" r="1.4" fill="#0b0d0e" stroke="#8a9399" stroke-width=".5"/>
+    <!-- light sensor window -->
+    <circle cx="-35" cy="-45" r="4.2" fill="#c9e3f2" opacity=".85"/>
+    <!-- front marker -->
+    <text x="0" y="112" text-anchor="middle" font-size="8" fill="var(--muted)" style="fill:var(--muted)">FRONT ▼ (woofer and tweeter side)</text>
+    <!-- callouts -->
+    <g stroke="var(--accent)" stroke-width=".7" fill="none" style="stroke:var(--accent)">
+      <path d="M38 38 L118 58"/><path d="M-52 38 L-118 58"/><path d="M0 -59.5 L0 -108"/><path d="M-39 -46 L-118 -78"/>
+    </g>
+    <g font-size="7.2">
+      <text x="120" y="56">Volume knob</text><text x="120" y="65" font-size="6" style="fill:var(--muted)">turn = volume · press = play/pause</text>
+      <text x="-120" y="56" text-anchor="end">Touch pad</text><text x="-120" y="65" text-anchor="end" font-size="6" style="fill:var(--muted)">tap = Assist · hold = mic mute</text>
+      <text x="4" y="-110">Mic port</text>
+      <text x="-120" y="-80" text-anchor="end">Light sensor</text>
+    </g>
+    <text x="0" y="0" text-anchor="middle" font-size="6" style="fill:#7d878d">VU halo glows all around the edge</text>
+  </svg>
+  </div>
+  <div class="grid">
+    <div class="card"><h3>The knob doesn't lock the volume</h3><p>It's a rotary <i>encoder</i>, not a potentiometer: it turns endlessly and only reports "one step up / one step down". The volume itself lives in software. Home Assistant, Music Assistant, voice commands and the knob all change the same number, and the knob always continues from wherever the volume currently is.</p></div>
+    <div class="card"><h3>The amp's own knob: set once, then hide it</h3><p>The TPA3118 board has a small analog volume knob of its own. Turn it <b>fully clockwise</b> before closing the case and leave it there. At that setting both channels match exactly, which the crossover needs. The software "Amp limit" then sets the maximum loudness.</p></div>
+    <div class="card"><h3>Touch pad actions</h3><p>The touch pad gives one tap and one long press. My default: tap starts Assist without the wake word, hold mutes the mic (the VU halo turns red while muted). Both are a one-line change in the firmware.</p></div>
+  </div>
+</section>
+
+<section id="sound">
+  <h2>How it makes sound, in plain words</h2>
+  <div class="flow">Music Assistant ──Wi‑Fi──► ESP32 ──► DAC ──► Amplifier ──┬──► Woofer  (bass and voices)
+  (your library,            (digital   (turns     (makes the  └──► Tweeter (cymbals, air, detail)
+   radio, Spotify…)          processing) numbers     signal strong
+                                         into a      enough to move
+                                         voltage)    a speaker)</div>
+  <div class="grid">
+    <div class="card"><h3>DAC</h3><p>Music arrives as numbers. The PCM5102A turns those numbers into a smooth electrical wave, like a translator from digital to analog. Its noise is far below anything you can hear.</p></div>
+    <div class="card"><h3>Amplifier</h3><p>The DAC's signal is too weak to move a speaker cone. The TPA3118 makes it about 20× stronger. It has two channels, so the woofer and the tweeter each get their own.</p></div>
+    <div class="card"><h3>Woofer and tweeter</h3><p>A big cone can't move fast enough for high notes, and a tiny dome can't push enough air for bass. So the 4″ woofer plays everything below about 3.5 kHz (bass, voices, most instruments) and the ¾″ tweeter plays everything above.</p></div>
+    <div class="card"><h3>Crossover</h3><p>The crossover splits the music between the two drivers. Here it's done in software on the ESP, so you can retune it from Home Assistant without soldering.</p></div>
+    <div class="card"><h3>Box and port</h3><p>The air sealed in the 5 L box acts like a spring behind the woofer. The slot under the woofer is a tuned air tube. It runs along the floor and turns up at the back wall, about 18 cm in total. At about 56 Hz it resonates and adds bass the small cone couldn't make alone. That's why the box must be airtight apart from the port.</p></div>
+    <div class="card"><h3>Damping</h3><p>Sound bounces around inside the box, and this box's inside is nearly a cube, so its echoes pile up around 900–1,000 Hz. Lining the side walls, the back and the ceiling with 25 mm polyester mats soaks those reflections up before they colour the sound.</p></div>
+  </div>
+  <h3>What to expect</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>Property</th><th>This speaker</th><th>What it means</th></tr></thead>
+    <tbody>
+      <tr><td>Bass</td><td class="mono">−3 dB 61 Hz · −6 dB 51 Hz</td><td>That's in free space. On a shelf or near a wall, the room adds 3–6 dB of bass, so expect usable bass to about 50 Hz. A bass guitar's low notes are there, but not the rumble of a subwoofer. Simulated from Dayton's driver data, not measured.</td></tr>
+      <tr><td>Treble</td><td class="mono">up to 20 kHz+</td><td>The tweeter reaches 25 kHz. The 48 kHz stream carries up to 24 kHz, already beyond human hearing.</td></tr>
+      <tr><td>Loudness</td><td class="mono">≈ 99 dB @ 1 m max</td><td>Simulated at the amp's 30 W, with the woofer still inside its 4 mm limit and the port quiet. Typical loud listening is 3–10 W (89–95 dB), which leaves plenty of headroom.</td></tr>
+      <tr><td>Quality</td><td class="mono">FLAC 48 kHz → 32‑bit DSP</td><td>Lossless from Music Assistant. Processing is 32‑bit and the DAC is 112 dB, so the chain adds no audible noise or loss.</td></tr>
+      <tr><td>Channels</td><td class="mono">mono per speaker</td><td>One box plays the whole mix. Several speakers play in sync through Music Assistant (multiroom).</td></tr>
+      <tr><td>Tuning</td><td class="mono">from Home Assistant</td><td>Bass, treble, tweeter level, crossover point and maximum volume are all sliders on your dashboard.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="review">
+  <h2>Design review: does the box suit the drivers?</h2>
+  <p>I checked the design three ways. A Thiele–Small simulation using Dayton's driver data covered how far the cone moves, how fast air moves in the port, and how much bass and loudness you get. Room-acoustics maths covered the echoes inside the box. PrusaSlicer covered whether every part prints without supports. The review found four real problems, and all four are fixed in this version.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Check</th><th>Result</th><th>Verdict</th></tr></thead>
+    <tbody>
+      <tr><td>Box volume for the ND105‑4</td><td>5.0 L net, port tuned to 55–57 Hz. Qts 0.61 gives a gentle +1 dB bump, no boom.</td><td>✅ suits the driver</td></tr>
+      <tr><td>Port air speed at full power</td><td>v1: 30–35 m/s with a 50×16 mm port, which is audible chuffing. v2: 2× 30×18 mm L‑shaped port with a 42 Hz high‑pass gives 16.8 m/s at 30 W.</td><td>🔧 fixed</td></tr>
+      <tr><td>Woofer excursion</td><td>Without a high‑pass the cone moves up to 7.7 mm below 40 Hz, nearly twice its 4 mm Xmax. With the 42 Hz LR4 high‑pass in the DSP: 3.6 mm at 30 W.</td><td>🔧 fixed in DSP</td></tr>
+      <tr><td>Echoes inside the box</td><td>The 182 × 166 × 190 mm interior is nearly a cube, so its echoes bunch at 903 / 942 / 1,033 Hz. The 18 cm port also resonates near 960 Hz. Fix: 25 mm wall lining instead of loose fill.</td><td>🔧 fixed by lining</td></tr>
+      <tr><td>Wall stiffness</td><td>4 mm PETG walls plus 6 vertical ribs (3×8 mm) on the side and back walls.</td><td>✅ added ribs</td></tr>
+      <tr><td>Woofer–tweeter spacing</td><td>80 mm centre to centre, less than one wavelength at the 3.5 kHz crossover (98 mm), so the two blend cleanly.</td><td>✅</td></tr>
+      <tr><td>Crossover point</td><td>The tweeter is rated from 3.5 kHz (resonance 2 kHz) and the woofer to 10 kHz. An LR4 crossover at 3.5–4 kHz sits in both comfort zones.</td><td>✅</td></tr>
+      <tr><td>Front baffle (190 mm)</td><td>"Baffle step": bass loses up to 6 dB below about 600 Hz in open space, but much less near a wall. The DSP gets a +3 dB shelf, set by ear for where the speaker sits.</td><td>✅ in DSP</td></tr>
+      <tr><td>Amplifier vs drivers</td><td>TPA3118 at 24 V into 4 Ω gives about 30 W, matching the woofer's 30 W rating. The tweeter channel gets −5 dB in the DSP. Use the heatsink.</td><td>✅</td></tr>
+      <tr><td>Printability (PrusaSlicer)</td><td>v1: the boss support cones started in mid‑air, and the top of the 93 mm woofer hole collapsed. v2: wall‑anchored 45° gussets, teardrop driver holes (hidden behind the frames), a split rear window, a port divider and a roofed radar pocket. Only short bridges of 30–38 mm remain, which PETG prints fine.</td><td>🔧 fixed</td></tr>
+    </tbody>
+  </table></div>
+  <div class="note acc"><b>Can I promise it sounds good?</b> The engineering is sound: every number above is inside the drivers' and the port's limits, using the same methods speaker designers use. No simulation can promise taste, though. The last 10% comes from listening and tuning with the DSP sliders, ideally with a quick measurement. A phone app such as <i>Room EQ Wizard</i> with a USB measurement mic is optional but makes tuning objective.</div>
+  <h3>What printing would cost at a service</h3>
+  <p>PrusaSlicer timing for the whole set, at 0.2 mm layers, 5 walls and 35% gyroid: <b>62.6 h on a fast printer</b> (Bambu/MK4 class) or <b>122 h on an older one</b>. It uses <b>1.53 kg</b> of PETG; the body alone is 32 h and 0.9 kg.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>Option</th><th>Rate</th><th>Estimate for the full set</th></tr></thead>
+    <tbody>
+      <tr><td>Print it yourself</td><td>filament only</td><td class="mono">≈ 11,200 Ft</td></tr>
+      <tr><td><a href="https://printive.hu/" target="_blank" rel="noopener">Printive</a></td><td>850 Ft / print hour</td><td class="mono">≈ 53,000 – 104,000 Ft</td></tr>
+      <tr><td><a href="https://blueprint.hu/3d-szolgaltatasok/3d-nyomtatas/" target="_blank" rel="noopener">Blueprint 3D</a></td><td>1,500 Ft/h net + 4,000 Ft setup</td><td class="mono">≈ 125,000 – 238,000 Ft gross</td></tr>
+      <tr><td><a href="https://rocket3d.hu/arak/" target="_blank" rel="noopener">Rocket3D</a></td><td>instant quote from the STL</td><td>upload the files for an exact price</td></tr>
+    </tbody>
+  </table></div>
+  <p class="hint">The range depends on the shop's printer speed. These are estimates from the slicer time, not quotes, and a shop may use fewer walls to cut the price. Splitting the work is often best: print the small parts yourself and have only the 32 h airtight body printed (≈ 27,000–61,000 Ft).</p>
+</section>
+
+<section id="hardware">
+  <h2>Hardware</h2>
+  <h3>Power</h3>
+  <div class="flow">24 V supply ─► DC jack (rear) ─► 3.15 A fuse ─┬─► TPA3118 amp  (via its own DC jack: use the screw‑terminal plug from the cart)
+                                              ├─► XL4015 #1 set to 5.0 V ─► ESP 5V pin · LD2410C · 74HCT125 · PCM5102A VIN
+                                              └─► XL4015 #2 set to 12.0 V ─► both WS2815 strips (1000 µF across each strip)
+All grounds meet at one point next to the fuse.</div>
+  <div class="note">Set both XL4015 converters with your multimeter <b>before</b> you connect anything to them. 12 V on the ESP's 5 V pin destroys it.</div>
+  <h3>Wiring (ESP32‑S3 N16R8)</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>ESP pin</th><th>Goes to</th><th>Note</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">GPIO4</td><td>PCM5102A BCK + INMP441 SCK</td><td>shared bit clock</td></tr>
+      <tr><td class="mono">GPIO5</td><td>PCM5102A LCK + INMP441 WS</td><td>shared word clock</td></tr>
+      <tr><td class="mono">GPIO6</td><td>PCM5102A DIN</td><td>audio out</td></tr>
+      <tr><td class="mono">GPIO1</td><td>INMP441 SD</td><td>audio in; INMP441 L/R pin to GND</td></tr>
+      <tr><td class="mono">GPIO9</td><td>PCM5102A XSMT</td><td>high = play, low = mute</td></tr>
+      <tr><td class="mono">GPIO7 / GPIO8</td><td>SDA / SCL → BH1750 (top), AHT20+BMP280 (base, through the conduit)</td><td>addresses 0x23, 0x38, 0x77</td></tr>
+      <tr><td class="mono">GPIO17 / GPIO18</td><td>LD2410C RX / TX</td><td>256000 baud; radar powered from 5 V</td></tr>
+      <tr><td class="mono">GPIO10 / GPIO11</td><td>74HCT125 inputs → 330 Ω → VU strip / ambient strip DIN</td><td>buffer runs on 5 V, OE pins to GND</td></tr>
+      <tr><td class="mono">GPIO12 / 13 / 14</td><td>KY‑040 CLK / DT / SW</td><td>volume knob</td></tr>
+      <tr><td class="mono">GPIO15</td><td>TTP223 OUT</td><td>touch pad</td></tr>
+      <tr><td class="mono">GPIO2</td><td>IR receiver OUT</td><td>front IR hole</td></tr>
+      <tr><td class="mono">USB "COM" port</td><td>rear plate slot</td><td>flashing and logs without opening the case</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid">
+    <div class="card"><h3>PCM5102A setup</h3><p>Bridge SCK to GND. Set H1L, H2L and H4L to L, and leave H3L open. Connect L/G/R out to the amp's 3‑pin XH input (INL · GND · INR) with a short twisted lead.</p></div>
+    <div class="card"><h3>Speaker wires</h3><p>Amp L → woofer, amp R → tweeter, + to + (red dot). Route them through the 6 mm hole in the bay floor, then seal the hole with hot glue.</p></div>
+    <div class="card"><h3>LED strips</h3><p>On WS2815, bridge each strip's BIN to GND at the input end. Start and end both strips at the rear centre, where the wire notches are. VU: 35 LEDs. Ambient: 34 LEDs.</p></div>
+  </div>
+</section>
+
+<section id="software">
+  <h2>Software stack</h2>
+  <div class="flow">Home Assistant (homeassistant.local)
+ ├─ Music Assistant 2.9.13 ── Sendspin, FLAC 48 kHz ──────────────┐
+ ├─ Assist pipeline: speech‑to‑text → intent → text‑to‑speech ◄─┐ │
+ └─ Dashboard: sliders, lights, sensors ◄── ESPHome API ──────┐ │ │
+                                                              │ │ │
+ESP32‑S3 N16R8, ESPHome ≥ 2026.9                              │ │ │
+ ├─ sendspin source → media player (volume, ducking) ◄────────┼─┼─┘
+ │    → resampler 48 kHz / 32‑bit
+ │    → DSP: high-pass LR4 42 Hz · crossover LR4 ≈ 3.5 kHz · tweeter −5 dB · baffle-step shelf · bass/treble · amp limit
+ │    → esphome‑audio‑stack (owns the I2S bus) → PCM5102A → TPA3118
+ ├─ INMP441 → audio‑stack echo cancel (reference = DSP output)
+ │    → micro_wake_word ("Okay Nabu") → voice_assistant ───────┘ (to Assist)
+ ├─ sensors: LD2410C, BH1750, AHT20+BMP280 ─────────────────────► HA
+ ├─ inputs: KY‑040 knob, TTP223 pad, IR remote
+ └─ lights: VU halo (level from the DSP) · ambient glow</div>
+  <ul>
+    <li><b>Already running:</b> Music Assistant + Sendspin, the DSP component, VU effects and the HA dashboard (on the DigiAMP test rig).</li>
+    <li><b>To add when the parts arrive:</b> the crossover in the DSP, PCM5102A output with GPIO9 mute, esphome‑audio‑stack echo cancellation, micro_wake_word, the sensors and controls, and the LED counts (35/34).</li>
+    <li><b>Flashing:</b> over USB as now (<code>esphome upload --device /dev/cu.usbmodem*</code>). The COM port is reachable through the rear plate.</li>
+  </ul>
+</section>
+
+<section id="build">
+  <h2>Build order</h2>
+  <ol>
+    <li><b>Order:</b> the modulshop cart, Hestore, soundimports and filament. Everything is in the shopping list.</li>
+    <li><b>Fit tests:</b> print <code>woofer_fit</code> and <code>tweeter_fit</code>. They use Dayton's drawings (93 mm cutout, 108.5 mm bolt circle, 33 mm tweeter press‑fit). The woofer screws onto the front face; the tweeter press‑fits.</li>
+    <li><b>Print:</b> body, bay, base, top cap, rear plate, tray and knob in black PETG: 5 walls, 5 top/bottom layers, ≥35% gyroid infill, no supports. Print the light ring in translucent PETG in vase mode. Print the gasket in TPU, or trace it onto foam tape.</li>
+    <li><b>Inserts:</b> 26 M3 heat‑set inserts: body rim 8, body floor 4, woofer 4, bay columns 4, tray 4, rear plate 2.</li>
+    <li><b>Seal and line the body:</b> brush epoxy inside along the seams. Glue 25 mm polyester mats (Visaton 5070) to both side walls and to the back wall above the port exit. Glue one more to the underside of the bay floor. Keep the port, its rear exit and the front baffle clear.</li>
+    <li><b>Drivers:</b> put 1–2 mm closed-cell foam tape under the woofer frame and screw it on (M3×10 with washers). Press the tweeter in with a thin bead of silicone. Solder or crimp the speaker wire and pass it up through the bay floor.</li>
+    <li><b>Base:</b> stick the ambient strip into the channel and the AHT20 into the vented pocket. Run its wires up the conduit. Add the four rubber feet.</li>
+    <li><b>Electronics:</b> set the XL4015s to 5.0 V and 12.0 V. Mount the ESP, DAC, amp (heatsink, next to the side vents), converters and buffer on the tray with M3 standoffs. Put the radar behind the front window and the IR receiver in its hole.</li>
+    <li><b>Close the chamber:</b> fit the gasket and screw the bay to the body (8× M3×12).</li>
+    <li><b>Top:</b> stick the VU strip onto the cap skirt. Mount the mic (foam ring around its port), the BH1750 under its window, the encoder with its knob and the TTP223 under the pad. Clamp the light ring and screw the cap down (4× M3×8).</li>
+    <li><b>Flash and tune:</b> flash over USB. Check that the tweeter is quiet below 3 kHz. Set the amp limit, then lower radar gates 0–1 if music triggers presence.</li>
+  </ol>
+</section>
+
+<section id="cad">
+  <h2>CAD renders</h2>
+  <div class="gallery">
+    <figure><img src="case-img/assembled-front.jpg" alt="Assembled speaker from the front"><figcaption>Assembled, front</figcaption></figure>
+    <figure><img src="case-img/exploded-front.jpg" alt="Exploded view of all parts"><figcaption>Exploded: base · body · gasket · bay · ring · cap</figcaption></figure>
+    <figure><img src="case-img/assembled-back.jpg" alt="Assembled speaker from the back"><figcaption>Back: DC in, USB‑C, vents</figcaption></figure>
+    <figure><img src="case-img/body-section.jpg" alt="Section through the body showing the slot port"><figcaption>Section: floor port and insert bosses</figcaption></figure>
+  </div>
+  <p class="hint">Files: <code>case/smart-speaker.scad</code> (parametric) and <code>case/stl/</code> (12 parts). Open the .scad in OpenSCAD to change a size, then export with F6.</p>
+</section>
+
+<footer>Driver dimensions and parameters: Dayton Audio spec sheets for the <a href="https://www.daytonaudio.com/product/55/nd105-4-4-aluminum-cone-midbass-driver-4-ohm" target="_blank" rel="noopener">ND105‑4</a> and <a href="https://www.daytonaudio.com/product/60/nd20fa-6-3-4-neodymium-dome-tweeter-6-ohm" target="_blank" rel="noopener">ND20FA‑6</a>. Echo cancellation: <a href="https://github.com/n-IA-hane/esphome-audio-stack" target="_blank" rel="noopener">esphome‑audio‑stack</a>. Box response is a Thiele–Small simulation, not a measurement.</footer>
+</div>
+
+<script>
+(function(){
+  const cv=document.getElementById('cv'); const ctx=cv.getContext('2d');
+  const W=440,H=560, dpr=Math.min(2,window.devicePixelRatio||1);
+  cv.width=W*dpr; cv.height=H*dpr; ctx.scale(dpr,dpr);
+  const S=1.55;                         // px per mm
+  const cx=W/2, floorY=H-70;            // floor line (base bottom, feet ignored)
+  const Y=z=>floorY-z*S, X=x=>cx+x*S;
+  // geometry (mm) from the CAD model
+  const baseW=162, baseTop=24, bodyW=190, bodyTop=219, bayTop=280.2, ringTop=300.2, capTop=303.2;
+  const wf={z:108,r:52.5}, tw={z:188,r:22.5};
+  // LED positions around a rounded rectangle, index 0 at front centre, going towards +x
+  function ledsOn(w,d,r,n){
+    const pts=[], straightX=w-2*r, straightY=d-2*r, per=2*straightX+2*straightY+2*Math.PI*r;
+    for(let i=0;i<n;i++){
+      let s=(i+0.5)/n*per, x,y;
+      const seg=[straightX/2, Math.PI*r/2, straightY, Math.PI*r/2, straightX, Math.PI*r/2, straightY, Math.PI*r/2, straightX/2];
+      let k=0; while(k<seg.length-1 && s>seg[k]){s-=seg[k];k++;}
+      const hx=w/2,hy=d/2;
+      switch(k){
+        case 0: x=s; y=-hy; break;
+        case 1: {const a=-Math.PI/2+s/r; x=hx-r+r*Math.cos(a); y=-hy+r+r*Math.sin(a); break;}
+        case 2: x=hx; y=-hy+r+s; break;
+        case 3: {const a=s/r; x=hx-r+r*Math.cos(a); y=hy-r+r*Math.sin(a); break;}
+        case 4: x=hx-r-s; y=hy; break;
+        case 5: {const a=Math.PI/2+s/r; x=-hx+r+r*Math.cos(a); y=hy-r+r*Math.sin(a); break;}
+        case 6: x=-hx; y=hy-r-s; break;
+        case 7: {const a=Math.PI+s/r; x=-hx+r+r*Math.cos(a); y=-hy+r+r*Math.sin(a); break;}
+        default: x=-hx+r+s; y=-hy;
+      }
+      pts.push({x,y,i});
+    }
+    return pts;
+  }
+  const VU=ledsOn(164.4,154.4,27.2,35), AMB=ledsOn(160,150,25,34);
+  const state={top:'vu', bot:'breath', col:'#ff8a3d', room:.12, playing:true};
+  const hex2rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+  const hsv=(h,s,v)=>{const f=n=>{const k=(n+h*6)%6;return v-v*s*Math.max(0,Math.min(k,4-k,1));};return [f(5)*255,f(3)*255,f(1)*255];};
+  // simulated music level
+  let lvl=0, beat=0;
+  function music(t){
+    if(!state.playing) {lvl*=0.9; return lvl;}
+    const bpm=118, ph=(t*bpm/60)%1; if(ph<0.03 && beat<=0) beat=1; beat=Math.max(0,beat-0.045);
+    const raw=0.35+0.18*Math.sin(t*2.1)+0.12*Math.sin(t*5.3+1)+0.1*Math.random()+0.38*beat;
+    lvl+= (Math.min(1,raw)-lvl)*(raw>lvl?0.5:0.12); return lvl;
+  }
+  const tw_seed=AMB.map(()=>Math.random()*10);
+  function colTop(p,t,L){
+    const n=35, d=Math.min(p.i, n-1-p.i)/((n-1)/2);       // 0 at front centre .. 1 at rear
+    switch(state.top){
+      case 'vu': { if(d>L) return null; const c=d<.6?[40,230,90]:d<.85?[255,200,40]:[255,50,40]; return c; }
+      case 'glow': { const v=0.15+0.85*L; return [255*v,90*v,30*v]; }
+      case 'rainbow': return hsv((p.i/n+t*0.08)%1,1,1);
+      case 'breath': { const v=0.25+0.75*(0.5+0.5*Math.sin(t*1.6)); return hex2rgb(state.col).map(c=>c*v); }
+      default: return null;
+    }
+  }
+  function colBot(p,t,L){
+    switch(state.bot){
+      case 'breath': { const v=0.2+0.8*(0.5+0.5*Math.sin(t*0.9)); return hex2rgb(state.col).map(c=>c*v); }
+      case 'music': { const v=0.1+0.9*L; return [120*v,80*v,255*v]; }
+      case 'rainbow': return hsv((p.i/34+t*0.05)%1,1,0.9);
+      case 'twinkle': { const s=Math.sin(t*1.7+tw_seed[p.i]*3); const v=s>0.92?(s-0.92)/0.08:0; return [255*v,240*v,200*v]; }
+      default: return null;
+    }
+  }
+  function rrect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+  function draw(t){
+    const L=music(t), room=state.room;
+    // background
+    const g=ctx.createLinearGradient(0,0,0,H); const a=Math.round(10+room*200), b=Math.round(14+room*190);
+    g.addColorStop(0,`rgb(${a},${a+2},${a+4})`); g.addColorStop(1,`rgb(${b},${b},${b})`);
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+    // table top
+    ctx.fillStyle=`rgba(${60+room*120},${52+room*110},${44+room*100},1)`; ctx.fillRect(0,floorY,W,H-floorY);
+    // ambient light on the table (behind the body)
+    ctx.save(); ctx.globalCompositeOperation='lighter';
+    const bright=1-room*0.75;
+    for(const p of AMB){ const c=colBot(p,t,L); if(!c) continue;
+      const front=Math.max(0.25,(-p.y)/75), sx=X(p.x*1.12);
+      const rg=ctx.createRadialGradient(sx,floorY+4,2,sx,floorY+4,70);
+      const al=0.22*bright*front; rg.addColorStop(0,`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${al})`); rg.addColorStop(1,'rgba(0,0,0,0)');
+      ctx.fillStyle=rg; ctx.save(); ctx.translate(sx,floorY+4); ctx.scale(1,0.32); ctx.translate(-sx,-(floorY+4)); ctx.fillRect(sx-80,floorY-80,160,160); ctx.restore();
+      // glow on the underside gap
+      const ug=ctx.createRadialGradient(sx,Y(12),1,sx,Y(12),26); ug.addColorStop(0,`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${0.28*bright})`); ug.addColorStop(1,'rgba(0,0,0,0)');
+      ctx.fillStyle=ug; ctx.fillRect(sx-30,Y(30),60,40);
+    }
+    ctx.restore();
+    // plinth (shadowed)
+    ctx.fillStyle='#16191b'; ctx.fillRect(X(-baseW/2),Y(baseTop),baseW*S,baseTop*S);
+    // body
+    const bg=ctx.createLinearGradient(X(-95),0,X(95),0);
+    const sh=0.35+room*0.65; const c1=Math.round(28*sh+18), c2=Math.round(58*sh+20);
+    bg.addColorStop(0,`rgb(${c1},${c1+2},${c1+4})`); bg.addColorStop(0.45,`rgb(${c2},${c2+3},${c2+6})`); bg.addColorStop(1,`rgb(${c1},${c1+2},${c1+4})`);
+    ctx.fillStyle=bg; rrect(X(-bodyW/2),Y(bayTop),bodyW*S,(bayTop-baseTop)*S,10); ctx.fill();
+    // gasket line + bay seam
+    ctx.fillStyle='rgba(0,0,0,.35)'; ctx.fillRect(X(-bodyW/2),Y(bodyTop+1.2),bodyW*S,1.6);
+    // port slot
+    ctx.fillStyle='#050606'; rrect(X(-31.5),Y(24+23),63*S,18*S,3); ctx.fill(); ctx.fillStyle='rgba(60,64,68,.9)'; ctx.fillRect(X(-1.5),Y(24+23),3*S,18*S);
+    // woofer frame + cone
+    const wx=X(0), wy=Y(wf.z);
+    ctx.fillStyle='#121416'; ctx.beginPath(); ctx.arc(wx,wy,wf.r*S,0,Math.PI*2); ctx.fill();
+    const cg=ctx.createRadialGradient(wx-10,wy-12,4,wx,wy,44*S);
+    const m=Math.round(120+room*90); cg.addColorStop(0,`rgb(${m+40},${m+42},${m+45})`); cg.addColorStop(1,`rgb(${m-60},${m-58},${m-55})`);
+    ctx.fillStyle='#24282b'; ctx.beginPath(); ctx.arc(wx,wy,46*S,0,Math.PI*2); ctx.fill();   // surround
+    ctx.fillStyle=cg; ctx.beginPath(); ctx.arc(wx,wy,41*S,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle=`rgb(${m-30},${m-28},${m-25})`; ctx.beginPath(); ctx.arc(wx,wy,14*S,0,Math.PI*2); ctx.fill();
+    for(const a of [45,135,225,315]){const r=(a*Math.PI)/180; ctx.fillStyle='#3a3f43'; ctx.beginPath(); ctx.arc(wx+Math.cos(r)*54.25*S,wy+Math.sin(r)*54.25*S,2.6,0,Math.PI*2); ctx.fill();}
+    // tweeter
+    const tx=X(0), ty=Y(tw.z);
+    ctx.fillStyle='#101214'; ctx.beginPath(); ctx.arc(tx,ty,tw.r*S,0,Math.PI*2); ctx.fill();
+    const tg=ctx.createRadialGradient(tx-4,ty-5,1,tx,ty,9*S); tg.addColorStop(0,`rgb(${90+room*100},${92+room*100},${96+room*100})`); tg.addColorStop(1,'#1a1d1f');
+    ctx.fillStyle=tg; ctx.beginPath(); ctx.arc(tx,ty,9.5*S,0,Math.PI*2); ctx.fill();
+    // IR hole
+    ctx.fillStyle='#070808'; ctx.beginPath(); ctx.arc(X(-25),Y(bodyTop+1.2+5+30),2.4,0,Math.PI*2); ctx.fill();
+    // light ring band
+    const ry=Y(ringTop), rh=(ringTop-bayTop)*S, rx=X(-bodyW/2), rw=bodyW*S;
+    const base=Math.round(150+room*90);
+    ctx.fillStyle=`rgba(${base},${base},${base-6},${0.35+room*0.4})`; ctx.fillRect(rx,ry,rw,rh);
+    ctx.save(); ctx.beginPath(); ctx.rect(rx,ry,rw,rh); ctx.clip(); ctx.globalCompositeOperation='lighter';
+    const cols=[];
+    for(const p of VU){ const c=colTop(p,t,L); if(!c) continue; const front=(-p.y)/77; if(front<-0.2) continue;
+      const vis=Math.max(0.12,front); cols.push([p,c,vis]);
+      const sx=X(p.x*(bodyW/164.4)); const rg=ctx.createRadialGradient(sx,ry+rh/2,2,sx,ry+rh/2,34);
+      rg.addColorStop(0,`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${0.62*vis})`); rg.addColorStop(0.55,`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${0.3*vis})`); rg.addColorStop(1,'rgba(0,0,0,0)');
+      ctx.fillStyle=rg; ctx.fillRect(sx-36,ry-2,72,rh+4);
+    }
+    ctx.restore();
+    // bloom around the ring (stronger in a dark room)
+    ctx.save(); ctx.globalCompositeOperation='lighter';
+    for(const [p,c,vis] of cols){ const sx=X(p.x*(bodyW/164.4)); const rg=ctx.createRadialGradient(sx,ry+rh/2,4,sx,ry+rh/2,46);
+      rg.addColorStop(0,`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${0.16*vis*bright})`); rg.addColorStop(1,'rgba(0,0,0,0)'); ctx.fillStyle=rg; ctx.fillRect(sx-50,ry-40,100,rh+80);}
+    ctx.restore();
+    // top cap
+    ctx.fillStyle=`rgb(${30+room*40},${33+room*40},${36+room*40})`; rrect(X(-bodyW/2),Y(capTop),bodyW*S,3*S+1,3); ctx.fill();
+    // knob (seen from the front, peeking above the cap)
+    ctx.fillStyle=`rgb(${150+room*80},${154+room*80},${158+room*80})`; rrect(X(25-13),Y(capTop+13),26*S,12*S,3); ctx.fill();
+    // scale label
+    ctx.fillStyle='rgba(200,205,210,.55)'; ctx.font='11px IBM Plex Mono, monospace'; ctx.fillText('303 mm',X(bodyW/2)+8,Y(150));
+  }
+  const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let t0=performance.now();
+  function loop(now){ draw((now-t0)/1000); if(!reduce) requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+  const redraw=()=>{ if(reduce) draw(2.3); };
+  function chips(id,key){ const el=document.getElementById(id); el.addEventListener('click',e=>{const b=e.target.closest('button'); if(!b) return;
+    el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));
+    if(key==='playing') state.playing=b.dataset.m==='1'; else state[key]=b.dataset.fx; redraw(); }); }
+  chips('topFx','top'); chips('botFx','bot'); chips('music','playing');
+  document.getElementById('col').addEventListener('input',e=>{state.col=e.target.value; redraw();});
+  const roomTxt=document.getElementById('roomTxt');
+  document.getElementById('room').addEventListener('input',e=>{state.room=e.target.value/100; roomTxt.textContent=state.room<.2?'evening':state.room<.6?'lamp on':'daylight'; redraw();});
+})();
+</script>

@@ -1,0 +1,788 @@
+<title>S3-Zero to DigiAMP+ Wiring</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Barlow+Condensed:wght@600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: one column; big wiring diagram first, then a tick-off checklist, then how to find pins and what to check. */
+:root {
+  --bg: #f3f5f2;
+  --surface: #ffffff;
+  --fg: #1b2420;
+  --muted: #5d6b64;
+  --line: #d3dbd6;
+  --accent: #0f7a5a;
+  --warn: #b3261e;
+  --warn-bg: #fbe9e7;
+  --pcb-esp: #1d4f9e;
+  --pcb-esp-edge: #143a76;
+  --pcb-amp: #1f6b45;
+  --pcb-amp-edge: #154d31;
+  --silk: #f4f7f5;
+  --hdr: #23272a;
+  --pin-off: #8b949b;
+  --halo: #f3f5f2;
+  --w-3v3: #d6403a;
+  --w-gnd: #3c434a;
+  --w-bclk: #c99a00;
+  --w-lrck: #e36d12;
+  --w-data: #2a9a55;
+  --w-sda: #2c74d1;
+  --w-scl: #8656d6;
+  --w-mute: #0f9a9a;
+  --n-vin: #c2410c; --n-12: #dc2626; --n-5: #b7791f; --n-33: #db2777; --n-gnd: #1f2937; --n-spk: #7c5c3c;
+  --f-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --f-body: "Atkinson Hyperlegible", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121715; --surface: #1a211e; --fg: #e4ebe7; --muted: #9aa9a1; --line: #2c3631;
+    --accent: #3fc495; --warn: #ff8a80; --warn-bg: #3a1d1b;
+    --pcb-esp: #24569f; --pcb-esp-edge: #3b6fbd; --pcb-amp: #1f6b45; --pcb-amp-edge: #2f8a5c;
+    --silk: #eef3f0; --hdr: #0b0d0e; --pin-off: #69737a; --halo: #121715;
+    --w-3v3: #ff6159; --w-gnd: #b7c0c7; --w-bclk: #f2c230; --w-lrck: #ff9445;
+    --w-data: #4cc77c; --w-sda: #5aa0ff; --w-scl: #ad86ff; --w-mute: #36c9c9; --n-vin: #fb923c; --n-12: #f87171; --n-5: #facc15; --n-33: #f472b6; --n-gnd: #cbd5e1; --n-spk: #c8a27a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121715; --surface: #1a211e; --fg: #e4ebe7; --muted: #9aa9a1; --line: #2c3631;
+  --accent: #3fc495; --warn: #ff8a80; --warn-bg: #3a1d1b;
+  --pcb-esp: #24569f; --pcb-esp-edge: #3b6fbd; --pcb-amp: #1f6b45; --pcb-amp-edge: #2f8a5c;
+  --silk: #eef3f0; --hdr: #0b0d0e; --pin-off: #69737a; --halo: #121715;
+  --w-3v3: #ff6159; --w-gnd: #b7c0c7; --w-bclk: #f2c230; --w-lrck: #ff9445;
+  --w-data: #4cc77c; --w-sda: #5aa0ff; --w-scl: #ad86ff; --w-mute: #36c9c9; --n-vin: #fb923c; --n-12: #f87171; --n-5: #facc15; --n-33: #f472b6; --n-gnd: #cbd5e1; --n-spk: #c8a27a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); font-size: 16px; line-height: 1.55; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-inline: 20px; padding-block: 28px 56px; display: grid; gap: 36px; }
+h1, h2 { font-family: var(--f-display); font-weight: 700; letter-spacing: .01em; line-height: 1.1; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2rem, 5vw, 2.8rem); }
+h2 { font-size: 1.6rem; }
+h3 { font-size: 1.05rem; margin: 0 0 6px; }
+h3.sub { font-family: var(--f-display); font-size: 1.3rem; margin: 12px 0 0; }
+p { margin: 0; max-width: 68ch; }
+header { display: grid; gap: 10px; }
+.eyebrow { font-family: var(--f-mono); font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.lede { color: var(--muted); }
+code, .mono { font-family: var(--f-mono); font-size: .92em; }
+.alerts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.alert { border: 1px solid var(--warn); background: var(--warn-bg); border-radius: 6px; padding: 12px 14px; min-width: 0; }
+.alert strong { color: var(--warn); }
+.alert.ok { border-color: var(--accent); background: var(--surface); }
+.alert.ok strong { color: var(--accent); }
+section { display: grid; gap: 14px; }
+.figure { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; }
+.figure svg { display: block; width: 100%; min-width: 760px; height: auto; }
+.caption { color: var(--muted); font-size: .9rem; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; min-width: 720px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--f-mono); font-size: .74rem; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+tr:last-child td { border-bottom: 0; }
+tr.done td:not(:first-child) { opacity: .45; }
+td .where { display: block; color: var(--muted); font-size: .86rem; }
+.swatch { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; white-space: nowrap; }
+.swatch i { width: 26px; height: 6px; border-radius: 3px; background: var(--c); display: inline-block; }
+input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); cursor: pointer; }
+input[type=checkbox]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.progress { font-family: var(--f-mono); font-size: .85rem; color: var(--muted); }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; min-width: 0; display: grid; gap: 8px; align-content: start; }
+.card ul, .card ol { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; }
+.mini { font-family: var(--f-mono); font-size: .8rem; line-height: 1.35; background: var(--bg); border-radius: 6px; padding: 10px 12px; overflow-x: auto; white-space: pre; margin: 0; }
+.states { display: grid; gap: 6px; }
+.state { display: grid; grid-template-columns: minmax(130px, 200px) 1fr; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.state:first-child { border-top: 0; }
+.state code { font-weight: 700; }
+@media (max-width: 520px) { .state { grid-template-columns: 1fr; gap: 2px; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">ESP32-S3-Zero · Pi-DigiAMP+ · I²S test rig</div>
+    <h1>S3-Zero to DigiAMP+ Wiring</h1>
+    <p class="lede">Everything for the DigiAMP Player build: amp, ESP, power, buck converter and both LED strips. The first diagram shows the boards exactly as they sit on your bench. The wire colours are only for this guide, so use any colours you have.</p>
+  </header>
+
+  <div class="alerts">
+    <div class="alert"><strong>5 V only through the diode.</strong> Header pin 2 goes through the 1N5817 diode to the ESP's <em>5V</em> pin, never to its 3V3 pin. Leave pin 4 empty.</div>
+    <div class="alert"><strong>Buck converter to 12.0 V first.</strong> Set it with nothing connected to its output. Most ship set to maximum, which would destroy the strips on a 24 V supply.</div>
+    <div class="alert"><strong>Unplug before rewiring.</strong> Switch off the power supply and unplug USB-C before moving any wire.</div>
+  </div>
+
+  <section id="build">
+    <h2>Your build, as it sits on the bench</h2>
+    <p>The DigiAMP+ is <strong>bottom side up</strong> with its header along the edge nearest you and the "1" mark on the left. The ESP is <strong>back side up</strong> across the breadboard's centre gap, with USB-C to the right. Every wire is drawn, ground included. A small dot means wires are joined. A gap where one wire passes over another means they only cross.</p>
+    <div class="figure"><svg id="build-diagram" viewBox="0 0 1440 940" role="img" aria-label="Physical wiring of the whole build, both boards upside down"></svg></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Wire</th><th>From</th><th>To</th></tr></thead>
+        <tbody id="build-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="complete">
+    <h2>Schematic overview</h2>
+    <p>The same connections as a plain schematic, without the physical layout. Useful for checking that every connection exists.</p>
+    <div class="alerts">
+      <div class="alert ok"><strong>Yes, the ESP shares a common ground.</strong> Its GND goes to header pin 9. Inside the DigiAMP+, pin 9 is joined to the negative side of the DC jack, so the ESP, the amp, the buck converter and the LED strips all end up on the power supply's negative wire.</div>
+      <div class="alert"><strong>Set the buck converter to 12.0 V before connecting the strips.</strong> Power it with nothing on its output and turn its trimmer until the output reads 12.0 V. Most ship set to maximum.</div>
+    </div>
+    <div class="figure"><svg id="complete-diagram" viewBox="0 0 1260 720" role="img" aria-label="Complete wiring diagram of all components"></svg></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Wire</th><th>From</th><th>To</th><th>Note</th></tr></thead>
+        <tbody id="complete-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+
+  <section>
+    <h2>Wiring diagram (boards right side up)</h2>
+    <div class="figure"><svg id="diagram" viewBox="0 0 1120 670" role="img" aria-label="Wiring diagram between ESP32-S3-Zero pins and DigiAMP+ header pins"></svg></div>
+    <p class="caption">The ESP is shown from the component side with the USB-C port at the top, matching Waveshare's official pinout. On the header, odd pins (1, 3, 5…) are in the row farther from the board edge, and even pins (2, 4, 6…) are in the row along the edge. Pin 1 has a square solder pad.</p>
+  </section>
+
+  <section>
+    <div style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px">
+      <h2>Connection checklist</h2>
+      <span class="progress" id="progress">0 / 8 connected</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Done</th><th>Signal</th><th>ESP32-S3-Zero</th><th>DigiAMP+ header</th><th>What it does</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Finding the pins</h2>
+    <div class="cols">
+      <div class="card">
+        <h3>ESP32-S3-Zero</h3>
+        <p>Hold it chip-side up with the USB-C port at the top. Count pins from the top, starting at 1.</p>
+<pre class="mini">        ┌─[USB-C]─┐
+   5V   ● 1     1 ●  TX
+   GND  ● 2     2 ●  RX
+   3V3  ● 3     3 ●  GP13
+   GP1  ● 4     4 ●  GP12
+   GP2  ● 5     5 ●  GP11
+   GP3  ● 6     6 ●  GP10
+   GP4  ● 7     7 ●  GP9   ← MUTE
+   GP5  ● 8     8 ●  GP8   ← SCL
+   GP6  ● 9     9 ●  GP7   ← SDA
+        └─────────┘
+ GP4 BCLK · GP5 LRCLK · GP6 DATA</pre>
+        <p class="caption">Only the front of the board has side-pin labels. The back only labels the extra pads (17, 18, 38–45). Don't use GP21, because it drives the onboard RGB LED.</p>
+      </div>
+      <div class="card">
+        <h3>DigiAMP+ 40-pin header</h3>
+        <p>Find pin 1 by its square pad. Pins 1 and 2 are a pair, 3 and 4 the next pair, and so on to 39 and 40 at the far end.</p>
+<pre class="mini">  odd row        even row (board edge)
+   3V3   1 ● ●  2  5V   ✗
+   SDA   3 ● ●  4  5V   ✗
+   SCL   5 ● ●  6  GND
+         7 ● ●  8
+   GND   9 ● ● 10
+        11 ● ● 12  BCLK
+        13 ● ● 14  GND
+   MUTE 15 ● ● 16
+          …
+   LRCLK 35 ● ● 36
+        37 ● ● 38
+   GND  39 ● ● 40  DATA</pre>
+        <p class="caption">Any GND pin works (6, 9, 14, 20, 25, 30, 34 or 39). The diagram uses pin 9.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Testing it</h2>
+    <div class="cols">
+      <div class="card">
+        <h3>Power-up order</h3>
+        <ol>
+          <li>Connect the speaker to the <strong>left</strong> channel terminals. Never connect either speaker wire to GND.</li>
+          <li>Do the 3.3 V check, then wire everything with the amp's power off.</li>
+          <li>Turn on the 12–24 V supply, then plug the ESP into USB.</li>
+          <li>Open a serial monitor at 115200 baud. You should hear a 440 Hz beep every other second.</li>
+        </ol>
+<pre class="mini">arduino-cli monitor -p /dev/cu.usbmodem101 \
+  --config baudrate=115200</pre>
+      </div>
+      <div class="card">
+        <h3>Reading the serial output</h3>
+        <div class="states">
+          <div class="state"><code>No amp on I2C</code><span>The ESP can't see the amp. Check SDA (pin 3), SCL (pin 5), GND and the 3.3 V supply, and make sure the amp is powered. Add 4.7 kΩ pull-up resistors from SDA and SCL to 3.3 V if needed.</span></div>
+          <div class="state"><code>standby</code> / <code>powerdown</code><span>The amp isn't getting a usable clock. BCLK (pin 12) and LRCLK (pin 35) are the wires most often swapped.</span></div>
+          <div class="state"><code>clkerr</code> not <code>0x00</code><span>Clocks are missing or noisy. Use shorter wires, under about 15 cm.</span></div>
+          <div class="state"><code>RUN (playing)</code>, silent<span>Check that MUTE (pin 15) is high, that DATA is on pin 40 (not 38), and that the speaker is on the left terminals.</span></div>
+          <div class="state"><code>output short!</code><span>The speaker wires are touching each other or GND.</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const WIRES = [
+  { id: "3v3",  sig: "3.3 V",  c: "--w-3v3",  side: "L", i: 2, gp: "3V3", hdr: 1,  role: "Logic power for the amp chip. Only connect it if the pin 1 check reads 0 V.", xL: 104, yB: 590, xV: 520 },
+  { id: "gnd",  sig: "GND",    c: "--w-gnd",  side: "L", i: 1, gp: "GND", hdr: 9,  role: "Common ground. Nothing works without it.", xL: 92, yB: 602, xV: 540 },
+  { id: "bclk", sig: "BCLK",   c: "--w-bclk", side: "L", i: 6, gp: "GP4", hdr: 12, role: "I²S bit clock. The amp also derives its master clock from this.", xL: 80, yB: 614, xV: 560 },
+  { id: "lrck", sig: "LRCLK",  c: "--w-lrck", side: "L", i: 7, gp: "GP5", hdr: 35, role: "I²S word select, which switches between left and right samples.", xL: 68, yB: 626, xV: 580 },
+  { id: "data", sig: "DATA",   c: "--w-data", side: "L", i: 8, gp: "GP6", hdr: 40, role: "I²S audio data into the amp.", xL: 56, yB: 638, xV: 600 },
+  { id: "sda",  sig: "SDA",    c: "--w-sda",  side: "R", i: 8, gp: "GP7", hdr: 3,  role: "I²C data, used to configure the amp chip.", lane: 430 },
+  { id: "scl",  sig: "SCL",    c: "--w-scl",  side: "R", i: 7, gp: "GP8", hdr: 5,  role: "I²C clock.", lane: 450 },
+  { id: "mute", sig: "MUTE",   c: "--w-mute", side: "R", i: 6, gp: "GP9", hdr: 15, role: "Amp mute control. The sketch sets it high to unmute.", lane: 470 },
+];
+const LEFT = ["5V", "GND", "3V3", "GP1", "GP2", "GP3", "GP4", "GP5", "GP6"];
+const RIGHT = ["TX", "RX", "GP13", "GP12", "GP11", "GP10", "GP9", "GP8", "GP7"];
+const EX = { L: 136, R: 284 }, ey = i => 120 + i * 32;
+const hx = p => (p % 2 ? 760 : 800), hy = p => 60 + (Math.ceil(p / 2) - 1) * 26;
+const NS = "http://www.w3.org/2000/svg";
+const svg = document.getElementById("diagram");
+const el = (tag, attrs, parent = svg, text) => {
+  const n = document.createElementNS(NS, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (text != null) n.textContent = text;
+  parent.appendChild(n); return n;
+};
+const v = name => `var(${name})`;
+
+// rounded orthogonal path through points
+function roundPath(pts, r = 9) {
+  let d = `M${pts[0][0]},${pts[0][1]}`;
+  for (let k = 1; k < pts.length - 1; k++) {
+    const [x0, y0] = pts[k - 1], [x1, y1] = pts[k], [x2, y2] = pts[k + 1];
+    const d1 = Math.hypot(x1 - x0, y1 - y0), d2 = Math.hypot(x2 - x1, y2 - y1);
+    const rr = Math.min(r, d1 / 2, d2 / 2);
+    const ax = x1 - (x1 - x0) / d1 * rr, ay = y1 - (y1 - y0) / d1 * rr;
+    const bx = x1 + (x2 - x1) / d2 * rr, by = y1 + (y2 - y1) / d2 * rr;
+    d += ` L${ax},${ay} Q${x1},${y1} ${bx},${by}`;
+  }
+  const [lx, ly] = pts[pts.length - 1];
+  return d + ` L${lx},${ly}`;
+}
+
+// --- ESP board ---
+el("text", { x: 210, y: 22, "text-anchor": "middle", fill: v("--fg"), "font-family": "Barlow Condensed, sans-serif", "font-weight": 700, "font-size": 20 }, svg, "ESP32-S3-Zero");
+el("rect", { x: 120, y: 74, width: 180, height: 330, rx: 10, fill: v("--pcb-esp"), stroke: v("--pcb-esp-edge"), "stroke-width": 2 });
+el("rect", { x: 178, y: 46, width: 64, height: 46, rx: 8, fill: "#b9c0c6", stroke: "#7d868d", "stroke-width": 2 });
+el("text", { x: 210, y: 74, "text-anchor": "middle", fill: "#3a4248", "font-family": "JetBrains Mono, monospace", "font-size": 11, "font-weight": 700 }, svg, "USB-C");
+el("rect", { x: 184, y: 190, width: 52, height: 52, rx: 4, fill: "#2b2f33", stroke: "#4b5258" });
+el("text", { x: 210, y: 220, "text-anchor": "middle", fill: "#aab3ba", "font-family": "JetBrains Mono, monospace", "font-size": 10 }, svg, "S3");
+el("text", { x: 210, y: 392, "text-anchor": "middle", fill: v("--silk"), "font-family": "JetBrains Mono, monospace", "font-size": 10, opacity: .8 }, svg, "component side up");
+
+// --- DigiAMP+ board + header ---
+el("text", { x: 905, y: 22, "text-anchor": "middle", fill: v("--fg"), "font-family": "Barlow Condensed, sans-serif", "font-weight": 700, "font-size": 20 }, svg, "Pi-DigiAMP+ · 40-pin header");
+el("rect", { x: 730, y: 34, width: 380, height: 556, rx: 10, fill: v("--pcb-amp"), stroke: v("--pcb-amp-edge"), "stroke-width": 2, opacity: .18 });
+el("rect", { x: 742, y: 44, width: 76, height: 526, rx: 4, fill: v("--hdr") });
+el("text", { x: 760, y: 586, "text-anchor": "middle", fill: v("--muted"), "font-family": "JetBrains Mono, monospace", "font-size": 10 }, svg, "odd");
+el("text", { x: 800, y: 586, "text-anchor": "middle", fill: v("--muted"), "font-family": "JetBrains Mono, monospace", "font-size": 10 }, svg, "even");
+el("text", { x: 1100, y: 586, "text-anchor": "end", fill: v("--muted"), "font-family": "Atkinson Hyperlegible, sans-serif", "font-size": 12 }, svg, "even row runs along the board edge →");
+
+const wireGroup = el("g", {});
+const pinGroup = el("g", {});
+const used = new Map(WIRES.map(w => [w.hdr, w]));
+for (let p = 1; p <= 40; p++) {
+  const w = used.get(p), x = hx(p), y = hy(p);
+  if (p === 1) el("rect", { x: x - 7, y: y - 7, width: 14, height: 14, fill: w ? v(w.c) : v("--pin-off"), stroke: v("--silk"), "stroke-width": 1.5 }, pinGroup);
+  else el("circle", { cx: x, cy: y, r: w ? 7 : 5, fill: w ? v(w.c) : "none", stroke: w ? v("--silk") : v("--pin-off"), "stroke-width": w ? 1.5 : 1.5 }, pinGroup);
+  if (p === 2 || p === 4) {
+    el("path", { d: `M${x - 6},${y - 6} L${x + 6},${y + 6} M${x + 6},${y - 6} L${x - 6},${y + 6}`, stroke: v("--warn"), "stroke-width": 2.5 }, pinGroup);
+  }
+}
+// header pin numbers for orientation
+[2, 40].forEach(p => el("text", { x: p % 2 ? 735 : 826, y: hy(p) + 4, "text-anchor": p % 2 ? "end" : "start", fill: v("--muted"), "font-family": "JetBrains Mono, monospace", "font-size": 10 }, svg, p));
+
+// header labels (right side)
+function label(y, parts) {
+  const t = el("text", { x: 846, y: y + 5, "font-family": "JetBrains Mono, monospace", "font-size": 13 });
+  parts.forEach(([txt, fill, weight]) => el("tspan", { fill, "font-weight": weight || 500 }, t, txt));
+}
+WIRES.forEach(w => {
+  const extra = w.hdr === 1 ? [["   · pin 2 = 5V ✗", v("--warn"), 700]] : w.hdr === 3 ? [["   · pin 4 = 5V ✗", v("--warn"), 700]] : [];
+  label(hy(w.hdr), [[`pin ${w.hdr}`.padEnd(7), v("--muted")], [w.sig, v(w.c), 700], [`  ← ${w.gp}`, v("--muted")], ...extra]);
+});
+
+// ESP pins + silkscreen
+[["L", LEFT], ["R", RIGHT]].forEach(([side, names]) => {
+  names.forEach((n, i) => {
+    const w = WIRES.find(w => w.side === side && w.i === i);
+    const x = EX[side], y = ey(i);
+    el("circle", { cx: x, cy: y, r: w ? 7 : 5.5, fill: w ? v(w.c) : "#c9a54a", stroke: w ? v("--silk") : "#8a6d24", "stroke-width": 1.5 }, pinGroup);
+    el("text", { x: side === "L" ? x + 14 : x - 14, y: y + 4, "text-anchor": side === "L" ? "start" : "end", fill: v("--silk"), "font-family": "JetBrains Mono, monospace", "font-size": 12, "font-weight": w ? 700 : 500, opacity: w ? 1 : .7 }, svg, n);
+    if (n === "5V") el("path", { d: `M${x - 6},${y - 6} L${x + 6},${y + 6} M${x + 6},${y - 6} L${x - 6},${y + 6}`, stroke: v("--warn"), "stroke-width": 2.5 }, pinGroup);
+  });
+});
+
+// wires (halo underneath so crossings read as over/under)
+WIRES.forEach(w => {
+  const sx = EX[w.side], sy = ey(w.i), tx = hx(w.hdr), ty = hy(w.hdr);
+  const pts = w.side === "R"
+    ? [[sx, sy], [w.lane, sy], [w.lane, ty], [tx, ty]]
+    : [[sx, sy], [w.xL, sy], [w.xL, w.yB], [w.xV, w.yB], [w.xV, ty], [tx, ty]];
+  const d = roundPath(pts);
+  el("path", { d, fill: "none", stroke: v("--halo"), "stroke-width": 9, "stroke-linecap": "round", "stroke-linejoin": "round" }, wireGroup);
+  el("path", { d, fill: "none", stroke: v(w.c), "stroke-width": 4.5, "stroke-linecap": "round", "stroke-linejoin": "round" }, wireGroup);
+});
+
+// in-diagram legend
+const lg = el("g", { transform: "translate(150,440)" });
+el("text", { x: 0, y: 0, fill: v("--muted"), "font-family": "JetBrains Mono, monospace", "font-size": 11, "letter-spacing": 1 }, lg, "WIRES");
+WIRES.forEach((w, k) => {
+  const col = k % 2, row = Math.floor(k / 2), gx = col * 150, gy = 22 + row * 24;
+  el("rect", { x: gx, y: gy - 6, width: 22, height: 6, rx: 3, fill: v(w.c) }, lg);
+  el("text", { x: gx + 30, y: gy, fill: v("--fg"), "font-family": "JetBrains Mono, monospace", "font-size": 12 }, lg, `${w.gp} → ${w.hdr}`);
+});
+el("text", { x: 0, y: 136, fill: v("--warn"), "font-family": "Atkinson Hyperlegible, sans-serif", "font-size": 12, "font-weight": 700 }, lg, "✗ = never connect (5 V)");
+
+// amp board notes
+const notes = el("g", { transform: "translate(846,320)" });
+[["Speaker → LEFT terminals", v("--fg"), 700], ["never to GND", v("--muted"), 400], ["", "", 400], ["12–24 V DC → barrel jack", v("--fg"), 700]].forEach(([t, f, wgt], k) =>
+  el("text", { x: 0, y: k * 18, fill: f || v("--fg"), "font-family": "Atkinson Hyperlegible, sans-serif", "font-size": 13, "font-weight": wgt }, notes, t));
+
+// --- checklist ---
+const LS = "digiamp-wiring-done";
+let done = {};
+try { done = JSON.parse(localStorage.getItem(LS) || "{}"); } catch (e) {}
+const tbody = document.getElementById("rows");
+const sideName = s => s === "L" ? "left" : "right";
+const ordinal = n => n + (["th", "st", "nd", "rd"][n] || "th");
+const hdrWhere = p => `${p % 2 ? "odd row" : "even row (board edge)"}, pair ${Math.ceil(p / 2)} from pin 1`;
+function render() {
+  tbody.innerHTML = "";
+  WIRES.forEach(w => {
+    const tr = document.createElement("tr");
+    if (done[w.id]) tr.className = "done";
+    tr.innerHTML = `
+      <td><input type="checkbox" id="chk-${w.id}" aria-label="${w.sig} connected" ${done[w.id] ? "checked" : ""}></td>
+      <td><span class="swatch" style="--c:var(${w.c})"><i></i>${w.sig}</span></td>
+      <td><span class="mono">${w.gp}</span><span class="where">${sideName(w.side)} side, ${ordinal(w.i + 1)} pin from the top</span></td>
+      <td><span class="mono">pin ${w.hdr}</span><span class="where">${hdrWhere(w.hdr)}</span></td>
+      <td>${w.role}</td>`;
+    tr.querySelector("input").addEventListener("change", e => {
+      done[w.id] = e.target.checked;
+      try { localStorage.setItem(LS, JSON.stringify(done)); } catch (err) {}
+      render();
+    });
+    tbody.appendChild(tr);
+  });
+  document.getElementById("progress").textContent = `${WIRES.filter(w => done[w.id]).length} / ${WIRES.length} connected`;
+}
+render();
+</script>
+
+
+
+<script>
+// Complete wiring: block diagram, every connection drawn as a real wire
+(() => {
+  const S = document.getElementById("complete-diagram");
+  const E = (tag, a, parent = S, text) => el(tag, a, parent, text);
+  const mono = "JetBrains Mono, monospace", body = "Atkinson Hyperlegible, sans-serif", disp = "Barlow Condensed, sans-serif";
+  const boxes = E("g", {}), wires = E("g", {}), top = E("g", {});
+  const wire = (pts, c, w = 4) => {
+    const d = roundPath(pts, 8);
+    E("path", { d, fill: "none", stroke: v("--halo"), "stroke-width": w + 6, "stroke-linecap": "round", "stroke-linejoin": "round" }, wires);
+    E("path", { d, fill: "none", stroke: v(c), "stroke-width": w, "stroke-linecap": "round", "stroke-linejoin": "round" }, wires);
+  };
+  const dot = (x, y, c) => E("circle", { cx: x, cy: y, r: 6, fill: v(c), stroke: v("--surface"), "stroke-width": 1.5 }, top);
+  const term = (x, y, c) => E("circle", { cx: x, cy: y, r: 5.5, fill: v("--surface"), stroke: v(c || "--fg"), "stroke-width": 2.5 }, top);
+  const txt = (x, y, t, o = {}) => E("text", Object.assign({ x, y, fill: v("--fg"), "font-family": mono, "font-size": 12 }, o), top, t);
+  const box = (x, y, w, h, title, sub, fill, stroke, light) => {
+    E("rect", { x, y, width: w, height: h, rx: 8, fill, stroke, "stroke-width": 2 }, boxes);
+    E("text", { x: x + w / 2, y: y + 24, "text-anchor": "middle", fill: light ? "#ffffff" : v("--fg"), "font-family": disp, "font-weight": 700, "font-size": 19 }, boxes, title);
+    if (sub) E("text", { x: x + w / 2, y: y + 42, "text-anchor": "middle", fill: light ? "#dfe6ec" : v("--muted"), "font-family": body, "font-size": 12 }, boxes, sub);
+  };
+  const resistor = (x, y) => {
+    E("rect", { x: x - 16, y: y - 6, width: 32, height: 12, rx: 2, fill: v("--surface"), stroke: v("--fg"), "stroke-width": 1.5 }, top);
+    txt(x, y - 11, "330 Ω", { "text-anchor": "middle", "font-size": 10 });
+  };
+
+  // ---------- blocks ----------
+  box(30, 40, 220, 80, "Power supply", "12–24 V DC", "#2e3236", "#4b5258", true);
+  box(30, 170, 220, 110, "Terminal block", "splits the supply", v("--surface"), v("--line"));
+  box(340, 80, 230, 500, "Pi-DigiAMP+", "", v("--surface"), v("--pcb-amp-edge"));
+  box(70, 360, 180, 70, "Left speaker", "blue coax", v("--surface"), v("--line"));
+  box(70, 460, 180, 80, "Right speaker", "crossover → woofer + tweeter", v("--surface"), v("--line"));
+  box(760, 80, 190, 500, "ESP32-S3-Zero", "", v("--surface"), v("--pcb-esp-edge"));
+  box(1030, 140, 180, 90, "VU meter strip", "WS2815 · 30 LEDs", v("--surface"), v("--line"));
+  box(1030, 280, 180, 90, "Ambient strip", "WS2815 · 10 LEDs", v("--surface"), v("--line"));
+  box(1030, 440, 180, 110, "Buck converter", "set OUT to 12.0 V", "#1b5fa8", "#123f70", true);
+  E("rect", { x: 340, y: 80, width: 230, height: 6, fill: v("--pcb-amp"), opacity: .7 }, boxes);
+  E("rect", { x: 760, y: 80, width: 190, height: 6, fill: v("--pcb-esp"), opacity: .9 }, boxes);
+
+  // ---------- DigiAMP+ header <-> ESP: straight across ----------
+  const ROWS = [
+    // [header pin, header label, ESP pin, colour, note]
+    [1, "3.3 V", "3V3", "--n-33"],
+    [2, "5 V", "5V", "--n-5"],
+    [3, "SDA", "GP7", "--w-sda"],
+    [5, "SCL", "GP8", "--w-scl"],
+    [9, "GND", "GND", "--n-gnd"],
+    [12, "BCLK", "GP4", "--w-bclk"],
+    [15, "MUTE", "GP9", "--w-mute"],
+    [35, "LRCLK", "GP5", "--w-lrck"],
+    [40, "DATA", "GP6", "--w-data"],
+  ];
+  const ry = i => 150 + i * 46;
+  txt(560, 128, "40-pin header", { "text-anchor": "end", fill: v("--muted"), "font-family": body });
+  txt(772, 128, "pins", { fill: v("--muted"), "font-family": body });
+  ROWS.forEach(([pin, name, esp, c], i) => {
+    const y = ry(i);
+    if (pin === 2) {
+      wire([[570, y], [760, y]], c, 4);
+      // diode: amp 5 V -> ESP 5V only
+      E("path", { d: `M650,${y - 10} v20 l20,-10 z`, fill: v(c), stroke: v("--fg"), "stroke-width": 1 }, top);
+      E("path", { d: `M672,${y - 11} v22`, stroke: v("--fg"), "stroke-width": 3 }, top);
+      txt(661, y - 16, "diode 1N5817", { "text-anchor": "middle", "font-size": 10 });
+      txt(661, y + 26, "stripe → ESP", { "text-anchor": "middle", "font-size": 10, fill: v("--muted") });
+    } else {
+      wire([[570, y], [760, y]], c, pin === 9 || pin === 1 ? 5 : 4);
+    }
+    term(570, y, c); term(760, y, c);
+    txt(558, y + 4, `pin ${pin} · ${name}`, { "text-anchor": "end", "font-weight": 700 });
+    txt(772, y + 4, esp, { "font-weight": 700 });
+  });
+  txt(558, ry(9) + 4, "pins 4, 6… unused", { "text-anchor": "end", fill: v("--muted"), "font-size": 11 });
+
+  // ground path inside the DigiAMP+ (jack − is pin 9)
+  const jackY = 215, jackNY = 245;
+  E("path", { d: `M438,${jackNY} H462 V${ry(4)} H470`, fill: "none", stroke: v("--n-gnd"), "stroke-width": 2, "stroke-dasharray": "6 5" }, top);
+  txt(454, ry(4) - 46, "inside the board:", { "text-anchor": "end", fill: v("--muted"), "font-family": body, "font-size": 11 });
+  txt(454, ry(4) - 32, "jack − = pin 9", { "text-anchor": "end", fill: v("--muted"), "font-family": body, "font-size": 11 });
+
+  // ---------- power: supply -> terminal block -> amp + buck ----------
+  term(140, 120, "--n-vin"); term(180, 120, "--n-gnd");
+  txt(132, 136, "+", { "text-anchor": "end", "font-size": 14 }); txt(190, 136, "−", { "font-size": 14 });
+  wire([[140, 120], [140, 170]], "--n-vin", 6);
+  wire([[180, 120], [180, 170]], "--n-gnd", 6);
+  term(140, 170, "--n-vin"); term(180, 170, "--n-gnd");
+  // to the amp's DC jack
+  term(250, jackY, "--n-vin"); term(250, jackNY, "--n-gnd");
+  wire([[250, jackY], [340, jackY]], "--n-vin", 6);
+  wire([[250, jackNY], [340, jackNY]], "--n-gnd", 6);
+  term(340, jackY, "--n-vin"); term(340, jackNY, "--n-gnd");
+  txt(350, jackY + 4, "DC jack +", { "font-weight": 700 });
+  txt(350, jackNY + 4, "DC jack −", { "font-weight": 700 });
+  txt(295, jackY - 10, "barrel plug", { "text-anchor": "middle", fill: v("--muted"), "font-family": body, "font-size": 11 });
+  // to the buck converter, along the bottom
+  term(140, 280, "--n-vin"); term(180, 280, "--n-gnd");
+  wire([[140, 280], [140, 300], [44, 300], [44, 640], [1080, 640], [1080, 550]], "--n-vin", 6);
+  wire([[180, 280], [180, 318], [20, 318], [20, 680], [1160, 680], [1160, 550]], "--n-gnd", 6);  // passes over the + wire (gap)
+  term(1080, 550, "--n-vin"); term(1160, 550, "--n-gnd");
+  txt(1080, 536, "IN+", { "text-anchor": "middle", fill: "#ffffff", "font-weight": 700, "font-size": 11 });
+  txt(1160, 536, "IN−", { "text-anchor": "middle", fill: "#ffffff", "font-weight": 700, "font-size": 11 });
+  txt(600, 633, "12–24 V to the buck converter", { "text-anchor": "middle", fill: v("--n-vin"), "font-family": body, "font-weight": 700 });
+  txt(600, 673, "− (ground) to the buck converter", { "text-anchor": "middle", fill: v("--n-gnd"), "font-family": body, "font-weight": 700 });
+
+  // ---------- speakers ----------
+  [[380, "L+"], [410, "L−"], [490, "R+"], [520, "R−"]].forEach(([y, t]) => {
+    wire([[250, y], [340, y]], "--n-spk", 4);
+    term(250, y, "--n-spk"); term(340, y, "--n-spk");
+    txt(350, y + 4, `speaker ${t}`, { "font-weight": 700 });
+  });
+
+  // ---------- ESP -> LED strips (data) ----------
+  [[185, "GP10", "VU"], [325, "GP11", "Ambient"]].forEach(([y, pin, name]) => {
+    wire([[950, y], [1030, y]], name === "VU" ? "--w-data" : "--w-sda", 4);
+    resistor(990, y);
+    term(950, y, "--fg"); term(1030, y, "--fg");
+    txt(938, y + 4, pin, { "text-anchor": "end", "font-weight": 700 });
+    txt(1040, y + 4, "DIN", { "font-weight": 700 });
+    txt(1040, y + 22, "BIN → GND pad", { fill: v("--muted"), "font-size": 10 });
+  });
+  txt(855, 560, "USB-C: only for programming", { "text-anchor": "middle", fill: v("--muted"), "font-family": body, "font-size": 11 });
+
+  // ---------- buck OUT -> strips (12 V and ground) ----------
+  term(1210, 470, "--n-12"); term(1210, 520, "--n-gnd");
+  txt(1200, 474, "OUT+", { "text-anchor": "end", fill: "#ffffff", "font-weight": 700, "font-size": 11 });
+  txt(1200, 524, "OUT−", { "text-anchor": "end", fill: "#ffffff", "font-weight": 700, "font-size": 11 });
+  wire([[1210, 470], [1230, 470], [1230, 165], [1210, 165]], "--n-12", 6);
+  wire([[1230, 305], [1210, 305]], "--n-12", 6);
+  dot(1230, 305, "--n-12");
+  wire([[1210, 520], [1248, 520], [1248, 205], [1210, 205]], "--n-gnd", 6);   // passes over the 12 V wire (gap = not joined)
+  wire([[1248, 345], [1210, 345]], "--n-gnd", 6);
+  dot(1248, 345, "--n-gnd");
+  [[165, "+12V"], [205, "GND"], [305, "+12V"], [345, "GND"]].forEach(([y, t]) => {
+    const c = t === "GND" ? "--n-gnd" : "--n-12";
+    term(1210, y, c);
+    txt(1200, y + 4, t, { "text-anchor": "end", "font-weight": 700, "font-size": 11 });
+  });
+
+  // ---------- legend (top band) ----------
+  const items = [["--n-vin", "12–24 V supply"], ["--n-12", "12 V for LEDs"], ["--n-5", "5 V"], ["--n-33", "3.3 V"], ["--n-gnd", "ground (−)"], ["--n-spk", "speaker"]];
+  items.forEach(([c, t], k) => {
+    const x = 30 + k * 150;
+    E("rect", { x, y: 14, width: 24, height: 6, rx: 3, fill: v(c) }, top);
+    txt(x + 32, 21, t, { "font-size": 11 });
+  });
+  E("circle", { cx: 945, cy: 17, r: 5, fill: v("--n-12") }, top);
+  txt(956, 21, "dot = joined", { "font-size": 11 });
+  txt(1060, 21, "gap = crossing only", { "font-size": 11 });
+
+  // ---------- wire list ----------
+  const rows = [
+    ["Supply +", "Power supply +", "Terminal block +", ""],
+    ["Supply −", "Power supply −", "Terminal block −", ""],
+    ["Amp power", "Terminal block + / −", "DigiAMP+ DC jack", "the barrel plug you already use"],
+    ["Buck power", "Terminal block + / −", "Buck IN+ / IN−", "long runs along the bottom of the diagram"],
+    ["Speakers", "DigiAMP+ L+/L− and R+/R−", "Left coax, right crossover", "never connect a speaker wire to ground"],
+    ["3.3 V", "Header pin 1", "ESP 3V3", "logic power for the amp chip"],
+    ["5 V", "Header pin 2", "ESP 5V", "through the diode, stripe toward the ESP"],
+    ["Ground", "Header pin 9", "ESP GND", "this is the ESP's common ground"],
+    ["I2C", "Header pins 3 / 5", "ESP GP7 / GP8", "SDA / SCL"],
+    ["I2S", "Header pins 12 / 35 / 40", "ESP GP4 / GP5 / GP6", "BCLK / LRCLK / DATA"],
+    ["Mute", "Header pin 15", "ESP GP9", ""],
+    ["VU data", "ESP GP10", "VU strip DIN", "330 Ω in series"],
+    ["Ambient data", "ESP GP11", "Ambient strip DIN", "330 Ω in series"],
+    ["Backup data", "Each strip's BIN", "the same strip's GND", "WS2815 only"],
+    ["12 V", "Buck OUT+", "+12V of both strips", ""],
+    ["LED ground", "Buck OUT−", "GND of both strips", "joined to the supply − through the buck converter"],
+  ];
+  const tb = document.getElementById("complete-rows");
+  rows.forEach((r, i) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td class="mono">${i + 1}</td>` + r.map((c, k) => `<td>${k === 0 ? `<strong>${c}</strong>` : c}</td>`).join("");
+    tb.appendChild(tr);
+  });
+})();
+</script>
+
+<script>
+// Physical wiring of the whole build: DigiAMP+ bottom side up, ESP back side up, USB-C right
+(() => {
+  const S = document.getElementById("build-diagram");
+  const E = (tag, a, parent = S, text) => el(tag, a, parent, text);
+  const mono = "JetBrains Mono, monospace", body = "Atkinson Hyperlegible, sans-serif", disp = "Barlow Condensed, sans-serif";
+  const back = E("g", {}), wires = E("g", {}), top = E("g", {});
+  const wire = (pts, c, w = 4) => {
+    const d = roundPath(pts, 8);
+    E("path", { d, fill: "none", stroke: v("--halo"), "stroke-width": w + 6, "stroke-linecap": "round", "stroke-linejoin": "round" }, wires);
+    E("path", { d, fill: "none", stroke: v(c), "stroke-width": w, "stroke-linecap": "round", "stroke-linejoin": "round" }, wires);
+  };
+  const dot = (x, y, c) => E("circle", { cx: x, cy: y, r: 6, fill: v(c), stroke: v("--surface"), "stroke-width": 1.5 }, top);
+  const term = (x, y, c) => E("circle", { cx: x, cy: y, r: 6, fill: v(c), stroke: v("--silk"), "stroke-width": 1.5 }, top);
+  const txt = (x, y, t, o = {}) => E("text", Object.assign({ x, y, fill: v("--fg"), "font-family": mono, "font-size": 12 }, o), top, t);
+  const title = (x, y, t, o = {}) => txt(x, y, t, Object.assign({ "font-family": disp, "font-weight": 700, "font-size": 19 }, o));
+  const note = (x, y, t, o = {}) => txt(x, y, t, Object.assign({ fill: v("--muted"), "font-family": body, "font-size": 12 }, o));
+
+  // ================= DigiAMP+ (bottom side up) =================
+  E("rect", { x: 240, y: 130, width: 820, height: 240, rx: 12, fill: v("--hdr"), stroke: v("--pcb-amp-edge"), "stroke-width": 2 }, back);
+  title(650, 175, "Pi-DigiAMP+ · bottom side up", { "text-anchor": "middle", fill: "#e8ece9" });
+  note(650, 195, "header along the edge nearest you · jack and speaker terminals on the far side", { "text-anchor": "middle", fill: "#aab4ae" });
+  // DC jack (far side, left)
+  E("rect", { x: 270, y: 96, width: 60, height: 52, rx: 4, fill: "#111", stroke: "#555" }, back);
+  txt(300, 166, "DC jack", { "text-anchor": "middle", fill: "#cfd6d2", "font-size": 11 });
+  // speaker terminals (far side)
+  [[520, "crossover"], [660, "blue coax"]].forEach(([x]) => {
+    E("rect", { x, y: 108, width: 60, height: 36, rx: 3, fill: "#1f9a5a", stroke: "#156b3e" }, back);
+  });
+  // header
+  const hx = p => 290 + (Math.ceil(p / 2) - 1) * 38, hy = p => (p % 2 ? 310 : 342);
+  E("rect", { x: 270, y: 292, width: 762, height: 68, rx: 4, fill: "#050607", stroke: "#3a3f44" }, back);
+  txt(262, 315, "1", { "text-anchor": "end", fill: "#ffffff", "font-size": 15, "font-weight": 700 });
+  note(1040, 315, "odd", { fill: "#aab4ae", "font-size": 11 });
+  note(1040, 347, "even", { fill: "#aab4ae", "font-size": 11 });
+
+  // ================= breadboard + ESP (back side up, USB-C right) =================
+  E("rect", { x: 495, y: 500, width: 340, height: 180, rx: 8, fill: v("--surface"), stroke: v("--line"), "stroke-width": 1.5 }, back);
+  E("line", { x1: 505, y1: 590, x2: 825, y2: 590, stroke: v("--line"), "stroke-width": 6 }, back);
+  note(830, 696, "breadboard", { "text-anchor": "end", "font-size": 11 });
+  E("rect", { x: 515, y: 522, width: 285, height: 136, rx: 10, fill: v("--pcb-esp"), stroke: v("--pcb-esp-edge"), "stroke-width": 2 }, back);
+  E("rect", { x: 796, y: 570, width: 52, height: 40, rx: 8, fill: "#b9c0c6", stroke: "#7d868d", "stroke-width": 2 }, back);
+  txt(822, 594, "USB-C", { "text-anchor": "middle", fill: "#3a4248", "font-size": 10, "font-weight": 700 });
+  title(862, 572, "ESP32-S3-Zero", { "font-size": 18 });
+  note(862, 590, "back side up, USB-C right", { "font-size": 11 });
+  const px = k => 775 - k * 30;
+  const TOP = ["TX", "RX", "GP13", "GP12", "GP11", "GP10", "GP9", "GP8", "GP7"];
+  const BOT = ["5V", "GND", "3V3", "GP1", "GP2", "GP3", "GP4", "GP5", "GP6"];
+  note(862, 610, "top row of pins = edge facing the amp", { "font-size": 11 });
+  note(862, 626, "bottom row = edge facing you", { "font-size": 11 });
+
+  // ================= connections =================
+  const used = new Map();   // header pin -> colour
+  const espUsed = new Map();
+  const N = {
+    "3v3": "--n-33", v5: "--n-5", gnd: "--n-gnd", sda: "--w-sda", scl: "--w-scl", mute: "--w-mute",
+    bclk: "--w-bclk", lrck: "--w-lrck", data: "--w-data", vu: "--w-data", amb: "--w-sda",
+  };
+  // ESP top edge -> header (straight up)
+  [["GP7", 8, 3, N.sda, 505], ["GP8", 7, 5, N.scl, 490], ["GP9", 6, 15, N.mute, 475]].forEach(([n, k, pin, c, ch]) => {
+    wire([[px(k), 540], [px(k), ch], [hx(pin), ch], [hx(pin), hy(pin)]], c);
+    used.set(pin, c); espUsed.set(n, c);
+  });
+  // ESP edge facing you -> around the left of the ESP -> header
+  [
+    ["GP6", 8, 40, N.data, 690, 480, 460],
+    ["GP5", 7, 35, N.lrck, 705, 465, 448],
+    ["GP4", 6, 12, N.bclk, 720, 450, 436],
+    ["GND", 1, 9, N.gnd, 750, 420, 424],
+  ].forEach(([n, k, pin, c, ch, lane, t]) => {
+    wire([[px(k), 640], [px(k), ch], [lane, ch], [lane, t], [hx(pin), t], [hx(pin), hy(pin)]], c, n === "GND" ? 5 : 4);
+    used.set(pin, c); espUsed.set(n, c);
+  });
+  // 3.3 V: ESP 3V3 -> pin 1 (enters from the left so it doesn't pass pin 2)
+  wire([[px(2), 640], [px(2), 735], [435, 735], [435, 404], [255, 404], [255, 310], [290, 310]], N["3v3"], 5);
+  used.set(1, N["3v3"]); espUsed.set("3V3", N["3v3"]);
+  // 5 V: pin 2 -> diode -> ESP 5V
+  wire([[290, 342], [270, 342], [270, 388], [405, 388], [405, 765], [px(0), 765], [px(0), 640]], N.v5, 5);
+  used.set(2, N.v5); espUsed.set("5V", N.v5);
+  E("path", { d: "M612,755 v20 l20,-10 z", fill: v(N.v5), stroke: v("--fg"), "stroke-width": 1 }, top);
+  E("path", { d: "M634,754 v22", stroke: v("--fg"), "stroke-width": 3 }, top);
+  txt(623, 795, "diode 1N5817", { "text-anchor": "middle", "font-size": 11, "font-weight": 700 });
+  note(623, 810, "stripe (bar) toward the ESP", { "text-anchor": "middle", "font-size": 11 });
+
+  // header pins (drawn after wires so they sit on top)
+  for (let p = 1; p <= 40; p++) {
+    const c = used.get(p);
+    if (p === 1) E("rect", { x: hx(p) - 7, y: hy(p) - 7, width: 14, height: 14, fill: c ? v(c) : "none", stroke: "#e8ece9", "stroke-width": 1.5 }, top);
+    else E("circle", { cx: hx(p), cy: hy(p), r: c ? 7 : 4.5, fill: c ? v(c) : "none", stroke: c ? "#e8ece9" : "#6b7378", "stroke-width": 1.5 }, top);
+  }
+  // header labels (angled, above the header)
+  const LBL = { 1: "1 3.3V", 2: "2 5V", 3: "3 SDA", 5: "5 SCL", 9: "9 GND", 12: "12 BCLK", 15: "15 MUTE", 35: "35 LRCLK", 40: "40 DATA" };
+  const cols = {};
+  Object.keys(LBL).forEach(p => { const n = Math.ceil(p / 2); (cols[n] = cols[n] || []).push(+p); });
+  Object.entries(cols).forEach(([n, pins]) => {
+    const x = hx(pins[0]) - 3, y = 284;
+    const t = E("text", { x, y, transform: `rotate(-40 ${x} ${y})`, "font-family": mono, "font-size": 12, "font-weight": 700 }, top);
+    pins.forEach((p, i) => {
+      if (i) E("tspan", { fill: "#aab4ae" }, t, " · ");
+      E("tspan", { fill: v(used.get(p)) }, t, LBL[p] + (p % 2 ? "" : "↓"));
+    });
+  });
+  note(1032, 384, "↓ = lower row (along the board edge)", { "text-anchor": "end", "font-size": 11 });
+
+  // ESP pins + labels
+  [[540, TOP, true], [640, BOT, false]].forEach(([y, names, isTop]) => names.forEach((n, k) => {
+    const x = px(k), c = espUsed.get(n) || (n === "GP10" ? N.vu : n === "GP11" ? N.amb : null);
+    E("circle", { cx: x, cy: y, r: c ? 7 : 5, fill: c ? v(c) : "#c9a54a", stroke: c ? v("--silk") : "#8a6d24", "stroke-width": 1.5, opacity: c ? 1 : .6 }, top);
+    const ty = isTop ? y + 14 : y - 14;
+    E("text", { x: x + 4, y: ty, transform: `rotate(90 ${x + 4} ${ty})`, "text-anchor": isTop ? "start" : "end", fill: v("--silk"), "font-family": mono, "font-size": 10, "font-weight": c ? 700 : 500, opacity: c ? 1 : .6 }, top, n);
+  }));
+
+  // ================= power supply, terminal block =================
+  E("rect", { x: 20, y: 270, width: 180, height: 70, rx: 8, fill: "#2e3236", stroke: "#4b5258", "stroke-width": 2 }, back);
+  title(110, 302, "Power supply", { "text-anchor": "middle", fill: "#ffffff", "font-size": 18 });
+  note(110, 320, "12–24 V DC", { "text-anchor": "middle", fill: "#c4cad0" });
+  E("rect", { x: 20, y: 130, width: 180, height: 90, rx: 8, fill: v("--surface"), stroke: v("--line"), "stroke-width": 2 }, back);
+  title(110, 170, "Terminal block", { "text-anchor": "middle", "font-size": 18 });
+  note(110, 188, "splits the supply", { "text-anchor": "middle" });
+  wire([[80, 270], [80, 220]], "--n-vin", 6); wire([[140, 270], [140, 220]], "--n-gnd", 6);
+  term(80, 270, "--n-vin"); term(140, 270, "--n-gnd"); term(80, 220, "--n-vin"); term(140, 220, "--n-gnd");
+  txt(72, 250, "+", { "text-anchor": "end", "font-size": 14 }); txt(150, 250, "−", { "font-size": 14 });
+  // to the DC jack
+  wire([[200, 160], [235, 160], [235, 112], [270, 112]], "--n-vin", 6);
+  wire([[200, 190], [250, 190], [250, 130], [270, 130]], "--n-gnd", 6);
+  term(200, 160, "--n-vin"); term(200, 190, "--n-gnd"); term(270, 112, "--n-vin"); term(270, 130, "--n-gnd");
+  note(232, 212, "barrel plug", { "text-anchor": "middle", "font-size": 11 });
+  note(340, 125, "jack − = header GND pins", { "font-size": 11, fill: "#aab4ae" });
+
+  // ================= speakers =================
+  E("rect", { x: 470, y: 30, width: 160, height: 56, rx: 8, fill: v("--surface"), stroke: v("--line"), "stroke-width": 2 }, back);
+  title(550, 56, "Right speaker", { "text-anchor": "middle", "font-size": 16 });
+  note(550, 74, "crossover → woofer + tweeter", { "text-anchor": "middle", "font-size": 10 });
+  E("rect", { x: 645, y: 30, width: 150, height: 56, rx: 8, fill: v("--surface"), stroke: v("--line"), "stroke-width": 2 }, back);
+  title(720, 56, "Left speaker", { "text-anchor": "middle", "font-size": 16 });
+  note(720, 74, "blue coax", { "text-anchor": "middle", "font-size": 10 });
+  [[535, 86], [565, 86], [675, 86], [705, 86]].forEach(([x]) => { wire([[x, 86], [x, 120]], "--n-spk", 4); term(x, 120, "--n-spk"); });
+  note(1060, 106, "speaker wires as in your photo", { "text-anchor": "end", "font-size": 11 });
+
+  // ================= buck converter =================
+  E("rect", { x: 1130, y: 80, width: 280, height: 80, rx: 8, fill: "#1b5fa8", stroke: "#123f70", "stroke-width": 2 }, back);
+  title(1270, 115, "Buck converter", { "text-anchor": "middle", fill: "#ffffff" });
+  txt(1270, 135, "set OUT to 12.0 V first", { "text-anchor": "middle", fill: "#dce8f7", "font-size": 11 });
+  // input from the terminal block, over the top
+  wire([[60, 130], [60, 12], [1350, 12], [1350, 80]], "--n-vin", 6);
+  wire([[100, 130], [100, 26], [1180, 26], [1180, 80]], "--n-gnd", 6);
+  term(60, 130, "--n-vin"); term(100, 130, "--n-gnd");
+  term(1350, 80, "--n-vin"); term(1180, 80, "--n-gnd");
+  txt(1350, 100, "IN+", { "text-anchor": "middle", fill: "#ffffff", "font-size": 11, "font-weight": 700 });
+  txt(1180, 100, "IN−", { "text-anchor": "middle", fill: "#ffffff", "font-size": 11, "font-weight": 700 });
+  note(962, 48, "12–24 V and − to the buck converter", { "text-anchor": "middle", fill: v("--n-vin"), "font-size": 11 });
+
+  // ================= LED strips =================
+  const strip = (x, y, w, name, sub) => {
+    E("rect", { x, y, width: w, height: 32, rx: 4, fill: "#f2f2ee", stroke: "#9aa0a6", "stroke-width": 1.5 }, back);
+    for (let lx = x + 98; lx < x + w - 10; lx += 26) E("rect", { x: lx - 6, y: y + 10, width: 12, height: 12, rx: 2, fill: "#fff8d8", stroke: "#c8b27a" }, back);
+    title(x, y + 58, name, { "font-size": 16 });
+    note(x, y + 74, sub, { "font-size": 11 });
+  };
+  strip(1110, 300, 300, "VU meter strip", "WS2815 12 V · input end on the left");
+  strip(1250, 430, 170, "Ambient strip", "WS2815 12 V");
+  // buck outputs -> strips (+12V, GND), BIN bridged to GND on each strip
+  term(1180, 160, "--n-gnd"); term(1380, 160, "--n-12");
+  txt(1180, 152, "OUT−", { "text-anchor": "middle", fill: "#ffffff", "font-size": 11, "font-weight": 700 });
+  txt(1380, 152, "OUT+", { "text-anchor": "middle", fill: "#ffffff", "font-size": 11, "font-weight": 700 });
+  wire([[1180, 160], [1180, 210], [1130, 210], [1130, 300]], "--n-gnd", 5);
+  wire([[1180, 210], [1270, 210], [1270, 430]], "--n-gnd", 5);
+  dot(1180, 210, "--n-gnd");
+  wire([[1380, 160], [1380, 250], [1190, 250], [1190, 300]], "--n-12", 5);   // passes over the ground wire (gap)
+  wire([[1380, 250], [1380, 400], [1330, 400], [1330, 430]], "--n-12", 5);
+  dot(1380, 250, "--n-12");
+  [[1130, 300, "GND", "--n-gnd"], [1160, 300, "BIN", "--n-gnd"], [1190, 300, "+12V", "--n-12"],
+   [1270, 430, "GND", "--n-gnd"], [1300, 430, "BIN", "--n-gnd"], [1330, 430, "+12V", "--n-12"]].forEach(([x, y, t, c]) => {
+    term(x, y, c);
+    txt(x, y + 20, t, { "text-anchor": "middle", "font-size": 10, "font-weight": 700, fill: "#333" });
+  });
+  // BIN -> GND bridges
+  E("path", { d: "M1130,300 C1135,284 1155,284 1160,300", fill: "none", stroke: v("--n-gnd"), "stroke-width": 3 }, top);
+  E("path", { d: "M1270,430 C1275,414 1295,414 1300,430", fill: "none", stroke: v("--n-gnd"), "stroke-width": 3 }, top);
+  // data: GP10 -> VU DIN, GP11 -> ambient DIN (330 ohm in series)
+  wire([[px(5), 540], [px(5), 500], [1080, 500], [1080, 316], [1110, 316]], N.vu);
+  wire([[px(4), 540], [px(4), 515], [1220, 515], [1220, 446], [1250, 446]], N.amb);
+  [[900, 500], [980, 515]].forEach(([x, y]) => {
+    E("rect", { x: x - 16, y: y - 6, width: 32, height: 12, rx: 2, fill: v("--surface"), stroke: v("--fg"), "stroke-width": 1.5 }, top);
+  });
+  txt(900, 492, "330 Ω", { "text-anchor": "middle", "font-size": 10 });
+  txt(980, 532, "330 Ω", { "text-anchor": "middle", "font-size": 10 });
+  term(1110, 316, N.vu); term(1250, 446, N.amb);
+  txt(1100, 336, "DIN", { "text-anchor": "end", "font-size": 10, "font-weight": 700 });
+  txt(1240, 466, "DIN", { "text-anchor": "end", "font-size": 10, "font-weight": 700 });
+
+  // ================= legend =================
+  const items = [["--n-vin", "12–24 V supply"], ["--n-12", "12 V for LEDs"], ["--n-5", "5 V"], ["--n-33", "3.3 V"], ["--n-gnd", "ground (−)"], ["--n-spk", "speaker"],
+                 [N.sda, "SDA (I2C)"], [N.scl, "SCL (I2C)"], [N.bclk, "BCLK (I2S)"], [N.lrck, "LRCLK (I2S)"], [N.data, "DATA (I2S) / VU data"], [N.mute, "MUTE"]];
+  items.forEach(([c, t], k) => {
+    const x = 20 + (k % 6) * 235, y = 860 + Math.floor(k / 6) * 26;
+    E("rect", { x, y: y - 6, width: 24, height: 6, rx: 3, fill: v(c) }, top);
+    txt(x + 32, y, t, { "font-size": 11 });
+  });
+  dot(26, 914, "--n-12"); txt(40, 918, "dot = joined", { "font-size": 11 });
+  txt(255, 918, "gap = wires only cross", { "font-size": 11 });
+  note(560, 918, "blue on the ambient data wire = same blue as SDA, but it is a separate wire", { "font-size": 11 });
+
+  // ================= wire list =================
+  const rows = [
+    ["Supply", "Power supply + / −", "Terminal block + / −"],
+    ["Amp power", "Terminal block + / −", "DigiAMP+ DC jack (barrel plug)"],
+    ["Buck power", "Terminal block + / −", "Buck converter IN+ / IN−"],
+    ["Speakers", "DigiAMP+ speaker terminals", "Crossover (right) and blue coax (left)"],
+    ["3.3 V", "ESP <b>3V3</b>: edge facing you, 3rd pin from the USB end", "Header <b>pin 1</b>: upper row, 1st hole from the “1” end"],
+    ["5 V", "Header <b>pin 2</b>: lower row, 1st hole", "Diode (stripe toward the ESP) → ESP <b>5V</b>: edge facing you, 1st pin from the USB end"],
+    ["Ground", "ESP <b>GND</b>: edge facing you, 2nd pin from the USB end", "Header <b>pin 9</b>: upper row, 5th hole"],
+    ["SDA", "ESP <b>GP7</b>: edge facing the amp, 9th pin from the USB end", "Header <b>pin 3</b>: upper row, 2nd hole"],
+    ["SCL", "ESP <b>GP8</b>: edge facing the amp, 8th pin from the USB end", "Header <b>pin 5</b>: upper row, 3rd hole"],
+    ["MUTE", "ESP <b>GP9</b>: edge facing the amp, 7th pin from the USB end", "Header <b>pin 15</b>: upper row, 8th hole"],
+    ["BCLK", "ESP <b>GP4</b>: edge facing you, 7th pin from the USB end", "Header <b>pin 12</b>: lower row, 6th hole"],
+    ["LRCLK", "ESP <b>GP5</b>: edge facing you, 8th pin from the USB end", "Header <b>pin 35</b>: upper row, 18th hole"],
+    ["DATA", "ESP <b>GP6</b>: edge facing you, 9th pin from the USB end", "Header <b>pin 40</b>: lower row, 20th (last) hole"],
+    ["VU data", "ESP <b>GP10</b>: edge facing the amp, 6th pin from the USB end", "330 Ω → VU strip <b>DIN</b>"],
+    ["Ambient data", "ESP <b>GP11</b>: edge facing the amp, 5th pin from the USB end", "330 Ω → ambient strip <b>DIN</b>"],
+    ["LED 12 V", "Buck <b>OUT+</b>", "<b>+12V</b> of both strips"],
+    ["LED ground", "Buck <b>OUT−</b>", "<b>GND</b> of both strips"],
+    ["Backup data", "Each strip's <b>BIN</b>", "the same strip's <b>GND</b>"],
+  ];
+  const tb = document.getElementById("build-rows");
+  rows.forEach((r, i) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td class="mono">${i + 1}</td><td><strong>${r[0]}</strong></td><td>${r[1]}</td><td>${r[2]}</td>`;
+    tb.appendChild(tr);
+  });
+})();
+</script>
