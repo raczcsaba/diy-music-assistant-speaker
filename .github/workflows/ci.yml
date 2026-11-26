@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  esphome-config:
+    name: ESPHome config
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: .github/workflows/ci.yml
+
+      - name: Install ESPHome
+        # Pinned so CI only changes when the pin is bumped. Sendspin needs >= 2026.9.
+        run: pip install "esphome==2026.11.1"
+
+      - name: Create secrets.yaml from the example
+        working-directory: esphome
+        run: |
+          cp secrets.example.yaml secrets.yaml
+          # the example's placeholder is not valid base64; give the validator a throwaway key
+          sed -i "s|^api_key:.*|api_key: \"$(openssl rand -base64 32)\"|" secrets.yaml
+
+      - name: Validate digiamp-player.yaml
+        working-directory: esphome
+        run: esphome config digiamp-player.yaml > /dev/null
+
+  openscad:
+    name: OpenSCAD render
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install OpenSCAD
+        run: sudo apt-get update -q && sudo apt-get install -y -q openscad
+
+      - name: Evaluate the full assembly
+        run: openscad -o /tmp/assembly.echo case/smart-speaker.scad
+
+      - name: Render small parts to STL
+        run: |
+          for p in knob gasket woofer_fit tweeter_fit; do
+            openscad -D "part=\"$p\"" -o "/tmp/$p.stl" case/smart-speaker.scad
+            test -s "/tmp/$p.stl"
+          done
